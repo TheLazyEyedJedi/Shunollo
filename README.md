@@ -11,6 +11,8 @@ Shunollo maps streams into numerical, symbolic, visual and audio representations
 Each mapping has its own units, assumptions and reconstruction limits. The
 [elapsed-time filter](docs/ELAPSED_SMOOTHING.md) is an optional source preview
 for irregular sampling. Its constant-input endpoint can be checked analytically.
+The [paired timeline preview](docs/PAIRED_TIMELINE.md) preserves two count
+channels on a fixed grid and provides optional summaries of order and lag.
 
 > [!IMPORTANT]
 > **Release baseline**: 0.3.14. See [release notes](docs/RELEASE_0.3.14.md) for behavior, migration requirements and limitations.
