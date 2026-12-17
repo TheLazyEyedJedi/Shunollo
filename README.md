@@ -5,9 +5,12 @@
 [![CI](https://github.com/TheLazyEyedJedi/Shunollo/actions/workflows/ci.yml/badge.svg)](https://github.com/TheLazyEyedJedi/Shunollo/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-**A Universal Physics Engine for Cognitive Architectures**
+**Signal transformations and stateful filters for Python**
 
-Shunollo provides a pure, agnostic physics layer for translating any data stream into sensory qualia - enabling AI systems to "feel" their environment through entropy, roughness, viscosity, and other universal metrics.
+Shunollo maps streams into numerical, symbolic, visual and audio representations.
+Each mapping has its own units, assumptions and reconstruction limits. The
+[elapsed-time filter](docs/ELAPSED_SMOOTHING.md) is an optional source preview
+for irregular sampling. Its constant-input endpoint can be checked analytically.
 
 > [!IMPORTANT]
 > **Release baseline**: 0.3.14. See [release notes](docs/RELEASE_0.3.14.md) for behavior, migration requirements and limitations.
