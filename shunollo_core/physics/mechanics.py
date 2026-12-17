@@ -121,6 +121,55 @@ class VestibularDynamics:
         if len(self._history) > 100: self._history = self._history[-100:]
         return self._velocity
     
+    def integrate_elapsed(self, acceleration: float, *, dt: float) -> float:
+        """Smooth a piecewise-constant input over elapsed seconds.
+
+        Optional time-aware mode: ``time_constant`` is the e-folding time in
+        seconds. The legacy ``integrate_acceleration`` method remains per-call
+        and continues to use ``damping`` unchanged. Do not mix modes in a stream.
+        A host owns timestamps, coverage gaps, session boundaries and reset policy.
+        This is exponential smoothing, not physical acceleration integration.
+        """
+        values = (acceleration, dt, self.time_constant)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in values):
+            raise ValueError('Expected numeric input, elapsed time and time constant')
+        try:
+            sample, seconds, tau = map(float, values)
+        except OverflowError as exc:
+            raise ValueError('Input outside floating-point range') from exc
+        if not all(map(math.isfinite, (sample, seconds, tau))) or seconds <= 0 or tau <= 0:
+            raise ValueError('Expected finite input and positive finite time scales')
+
+        ratio = seconds / tau
+        previous = self._velocity
+        # Evaluate the smaller coefficient directly. Subtracting a rounded
+        # weight from one can erase an observable residual after a long gap.
+        if ratio <= math.log(2):
+            base, other = previous, sample
+            weight = -math.expm1(-ratio)
+        else:
+            base, other = sample, previous
+            weight = math.exp(-ratio)
+        if ratio > 700:
+            # The coefficient alone may underflow before the product does.
+            half = math.exp(-ratio / 2)
+            value = sample + (previous * half) * half
+        elif ratio < 1e-300:
+            # A subnormal ratio can lose precision before scaling the input.
+            value = previous + (sample * seconds) / tau if tau >= 1 else previous + sample * weight
+        elif (base < 0) == (other < 0):
+            value = base + weight * (other - base)
+        else:
+            # Subtracting opposite extremes could overflow.
+            value = (1.0 - weight) * base + weight * other
+        if not math.isfinite(value):
+            raise ValueError('Smoothing result must be finite')
+        self._velocity = value
+        self._history.append(value)
+        if len(self._history) > 100:
+            self._history = self._history[-100:]
+        return value
+
     def get_cumulative_displacement(self) -> float:
         if not self._history: return 0.0
         return sum(self._history) / len(self._history)
