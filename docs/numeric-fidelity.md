@@ -18,6 +18,14 @@ The default display coordinate is u = 0.5 + 0.5 z / hypot(3, z). It drives brigh
 
 The signed_area function closes paired sample paths by a straight chord. Reversing order or exchanging axes reverses the sign. Collinear paths, cancellations and time reparameterization can hide distinct trajectories. Include time explicitly as an axis where appropriate. Area alone cannot establish causality or reconstruct a sequence.
 
+## Resolution after rendering
+
+The optional `perception.quantization.integer_bounds` estimates an inclusive range of plausible integer inputs for a calibrated default-width digital display. Give it integer hundredths of a hertz for pitch and/or integer brightness from 0 to 255. Supply the reference and an explicit integer domain within the exact working range. The reference scale must be at least one unit. A missing observation has no code.
+
+For a brightness code b the common display coordinate is in [(b − 0.5)/255, (b + 0.5)/255]. For pitch code p in hundredths of a hertz the endpoints are log2((p ± 0.5)/11000)/4. Intersect with [0, 1] and with the other interval if present. Both rounding ties are retained. The numerical implementation adds 64 binary64 machine epsilons on each side, then uses monotone bisection of the forward function on the specified grid. This avoids extrapolating a point estimate at a display limit. Impossible cells raise an error. Ranges can include extra values around rounding thresholds and assume numerically monotone evaluation to this tolerance. Test containment in the target range before use.
+
+An interval of one integer can resolve a digital input on that grid. A wider interval can still resolve some comparisons, for example when the upper limit of one reading is below the lower limit of a second. Neither calculation estimates how well a person could discriminate the cues. Pitch and brightness originate from one observation.
+
 ## Optional endpoint estimates
 
 The causal_trend module implements the one-sided local quadratic and past-block variance estimators in [Heinrichs, section 2.2, December 2026 preprint](https://arxiv.org/html/2612.01962v1). Use a regular contiguous interval and supply the sample period for physical slope units. The default uses the last ten measurements, quadratic bandwidth nine intervals, variance bandwidth five and adjacent blocks of size two. These finite settings are experimental. The shifted quartic gives both endpoints zero weight. A shock on the current tick changes the raw measurement immediately and the estimate only later. Near a jump a quadratic fit can overshoot. The variance estimate may be zero and includes nonstationary effects. No tests, significance levels or stability guarantees are inferred.
