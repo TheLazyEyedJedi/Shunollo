@@ -23,7 +23,9 @@ def test_missing_never_becomes_a_coordinate(scheme, bad):
 def test_bad_custom_values_do_not_enter_history():
     for value, answer in [(math.nan, 0), (7, math.inf), (True, 0), (2, None)]:
         adapter = UniversalAdapter(
-            custom_config=DomainConfig(name="test", normalizers={"x": lambda x: answer})
+            custom_config=DomainConfig(
+                name="test", normalizers={"x": lambda x, result=answer: result}
+            )
         )
         with pytest.raises(ValueError):
             adapter.process({"x": value})
