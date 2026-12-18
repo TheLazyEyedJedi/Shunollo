@@ -10,6 +10,12 @@ A trait accepts a native JSON string, an integer, a finite float or an explicit 
 
 These checks apply to the specified adapter and symbolic format. Clipping, finite-precision projections and quantized outputs can still be many-to-one. Retain the original value and measurement units separately.
 
+## Exact count and time reference
+
+For uniformly spaced measurements of unsigned counts, `perception.count_trace.CountTrace` stores one channel with a fixed period in nanoseconds. A measured zero differs from `None`, which means a gap. The optional wire format represents counts and the period with canonical decimal strings. This preserves all unsigned 64-bit inputs even for consumers that parse numeric JSON as binary64. The summary reports the latest measurement, observed total and maximum and every tied positive peak's relative left bin edge. Sums and offsets can exceed the size of one reading. No event time inside a bin can be recovered. A trace containing only gaps has no measured total or maximum.
+
+Use `log_coordinates()` for a simple compressed numerical view. In real arithmetic expm1 inverts log1p. In binary64, adjacent large counts can have the same logarithm. Locate peaks on the original integers, retain their clock and handle missing samples explicitly. Replacing the newest bin with a fitted endpoint can suppress a new maximum or imply an impossible negative count. Use the optional trend estimator below as a separate descriptor.
+
 ## Optional reference projection
 
 The reference_projection module uses the median c and a scale s equal to the larger of median absolute deviation and explicit instrument resolution. Fit one scale per channel on a declared reference interval. Reuse it unchanged. A signed coordinate z = asinh((x − c) / s) has the mathematical inverse x = c + s sinh(z). This is the fixed-shape case of the Johnson transform discussed in [NoRIN, equations 2 and 3](https://arxiv.org/html/2605.10823v1). We fix the shape and the reference. There is no forecasting model, per-query fit or learned normalizer.
