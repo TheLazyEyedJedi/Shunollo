@@ -38,6 +38,14 @@ def test_centers_and_endpoints():
     assert np.all(np.diff(midpoint(c, ref)) > 0)
 
 
+def test_nested_mask_cannot_activate_an_unobserved_value():
+    unit = np.array([[0.8, 0.3]])
+    hidden = np.ma.array([True, False], mask=[True, False])
+    with pytest.raises(ValueError, match="gap|mask"):
+        positive_codes(unit, [hidden])
+    np.testing.assert_array_equal(positive_codes(unit, [hidden.data]), [[205, 0]])
+
+
 @pytest.mark.parametrize(
     "x", [[0, 0], [1, -3], [np.nan], [[4]], [], [None], [True], [0, 2**53]]
 )

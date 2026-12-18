@@ -14,10 +14,21 @@ VERSION = "reference-asinh-v1"
 MAX_EXACT_INT = (1 << 53) - 1
 
 
-def numeric(values) -> np.ndarray:
-    """Finite real arrays only. Missingness belongs in an explicit coverage mask."""
+def _check_unmasked(values, depth: int = 0) -> None:
+    """Check containers before stacking can silently discard a member's mask."""
     if np.ma.isMaskedArray(values):
         raise ValueError("supply gaps explicitly")
+    if isinstance(values, (list, tuple)):
+        if depth >= 64:
+            raise ValueError("too many nested measurement dimensions")
+        for item in values:
+            if isinstance(item, (list, tuple, np.ndarray)):
+                _check_unmasked(item, depth + 1)
+
+
+def numeric(values) -> np.ndarray:
+    """Finite real arrays only. Missingness belongs in an explicit coverage mask."""
+    _check_unmasked(values)
     if isinstance(values, (list, tuple)):
         # Validate before NumPy can promote a mixed list to float or integer.
         for item in np.asarray(values, dtype=object).flat:

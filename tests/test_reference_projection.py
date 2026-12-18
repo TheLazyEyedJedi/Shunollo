@@ -2,7 +2,6 @@ import math
 
 import numpy as np
 import pytest
-
 from shunollo_core.perception.causal_trend import CausalTrend
 from shunollo_core.perception.reference_projection import (
     ReferenceScale,
@@ -22,6 +21,35 @@ def test_frozen_reference_resolution_and_units():
     other = ReferenceScale.fit(1000 * x + 12, resolution=500)
     np.testing.assert_allclose(z, other.forward(1000 * x + 12))
     assert scale.forward(3) == z[1]
+
+
+@pytest.mark.parametrize("depth", [1, 2, 3])
+def test_nested_mask_cannot_become_an_observed_sample(depth):
+    data = np.ma.array(np.arange(10), mask=[True] + [False] * 9)
+    for layer in range(depth):
+        data = [data] if layer % 2 else (data,)
+    for f in (
+        ReferenceScale(0, 1).forward,
+        ReferenceScale(0, 1).inverse,
+        audiovisual,
+        lambda a: signed_area(a, a),
+        lambda a: CausalTrend().estimate(a, period=1),
+    ):
+        with pytest.raises(ValueError, match="gap"):
+            f(data)
+
+
+def test_plain_batched_arrays_still_work():
+    x = [np.array([1, 2]), np.array([3, 4])]
+    ref = ReferenceScale(0, 1)
+    np.testing.assert_allclose(ref.inverse(ref.forward(x)), x)
+
+
+def test_cyclic_batches_are_refused_before_stacking():
+    x = []
+    x.append(x)
+    with pytest.raises(ValueError, match="nested"):
+        audiovisual(x)
 
 
 def test_signed_order_limits_and_projection_loss():

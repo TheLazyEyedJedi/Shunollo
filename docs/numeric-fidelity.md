@@ -22,6 +22,8 @@ The reference_projection module uses the median c and a scale s equal to the lar
 
 The default display coordinate is u = 0.5 + 0.5 z / hypot(3, z). It drives brightness, hue, pitch in Hz and relative gain. A midscale sound corresponds to the reference center. The caller chooses a safe output gain, handles silence and provides coverage. A gap must never be converted into a numeric zero. Sound and light are deterministic functions of one input. Quantized images or sounds cannot reliably invert the curve. Even unrounded coordinates in binary64 can collide after centering values with disparate scales. Use explicit integer origins for absolute ticks or counters. The projection refuses native integer arrays outside the exact range.
 
+Pass a separate coverage mask and process observed spans only. These projections reject NumPy masked arrays, including those inside lists or tuples of channels. Converting to a plain array before calling the projection can permanently remove a mask. The activity bit in the optional sparse display describes observed zeros and positive magnitudes only. It cannot indicate missing samples.
+
 The signed_area function closes paired sample paths by a straight chord. Reversing order or exchanging axes reverses the sign. Collinear paths, cancellations and time reparameterization can hide distinct trajectories. Include time explicitly as an axis where appropriate. Area alone cannot establish causality or reconstruct a sequence.
 
 ## Resolution after rendering

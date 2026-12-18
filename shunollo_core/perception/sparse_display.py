@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .reference_projection import ReferenceScale, audiovisual, numeric
+from .reference_projection import ReferenceScale, _check_unmasked, audiovisual, numeric
 
 VERSION = "positive-magnitude-v1"
 
@@ -31,8 +31,7 @@ def fit_magnitudes(reference, *, resolution: float) -> ReferenceScale:
 def positive_codes(unit, active):
     """Quantize [0,1] into 255 equal active cells and one separate zero."""
     u = numeric(unit)
-    if np.ma.isMaskedArray(active):
-        raise ValueError("supply a complete boolean activity mask")
+    _check_unmasked(active)
     mask = np.asarray(active)
     if mask.dtype.kind != "b" or mask.shape != u.shape or np.any((u < 0) | (u > 1)):
         raise ValueError("expected normalized display with matching boolean activity")
