@@ -8,12 +8,16 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class Trait(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     name: str = Field(min_length=1, max_length=128)
-    value: str | float | None
+    value: str | int | float | None
     unit: str = Field(default='category', max_length=64)
 
-    @field_validator('value')
+    @field_validator('value', mode='before')
     @classmethod
     def finite_value(cls, value):
+        # Preserve the JSON number kind. Coercing to binary64 here silently
+        # aliases neighboring integers beyond the exact significand range.
+        if value is not None and type(value) not in (int, float, str):
+            raise ValueError('Expected a string, integer, float or None')
         if isinstance(value, float) and not math.isfinite(value):
             raise ValueError('Trait values must be finite; use None for unknown')
         return value

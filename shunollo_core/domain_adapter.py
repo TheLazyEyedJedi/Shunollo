@@ -31,7 +31,7 @@ Universal Domain Adapter for Shunollo
 - **unipolar** [0, 1]: Standard intensity (brightness, pressure, load)
 - **bipolar** [-1, 1]: Directional data (price delta, velocity, imbalance)  
 - **log**: Logarithmic scaling (decibels, magnitudes, counts)
-- **unbounded**: Auto-scaling for growing values (with percentile normalization)
+- **unbounded**: Fixed tanh curve centered on the configured interval
 
 Any data source can be adapted:
 - Physical sensors (temperature, pressure, humidity, vibration)
@@ -43,6 +43,7 @@ Any data source can be adapted:
 from typing import Dict, Any, Optional, Callable, Literal
 from dataclasses import dataclass, field
 import math
+from numbers import Integral, Real
 from shunollo_core.physics import (
     calculate_entropy,
     calculate_energy,
@@ -82,6 +83,33 @@ class DomainConfig:
     normalizers: Dict[str, Callable[[float], float]] = field(default_factory=dict)
 
 
+def _require_finite(*values: float) -> None:
+    try:
+        if all(isinstance(x, Real) and not isinstance(x, bool) and math.isfinite(x)
+               for x in values):
+            return
+    except OverflowError:
+        pass
+    raise ValueError("Expected finite real measurements and bounds")
+
+
+def _position(value: float, low: float, high: float) -> float:
+    # Taking a midpoint first can overflow or erase the difference between
+    # adjacent large integers. Halve only if subtraction would overflow.
+    if any(type(x) is int and abs(x) >= 2**53 for x in (value, low, high)):
+        # Mixed int/float subtraction can round away a nonzero difference.
+        from fractions import Fraction
+        a, b, c = map(Fraction, (value, low, high))
+        try:
+            return float((a - b) / (c - b))
+        except OverflowError:
+            return math.inf if value > high else -math.inf
+    difference, span = value - low, high - low
+    if not math.isfinite(difference) or not math.isfinite(span):
+        difference, span = value / 2 - low / 2, high / 2 - low / 2
+    return difference / span
+
+
 def normalize_value(
     value: float, 
     low: float, 
@@ -100,55 +128,51 @@ def normalize_value(
     Returns:
         Normalized value (range depends on scheme)
     """
+    _require_finite(value, low, high)
+    # Native arithmetic avoids modular subtraction for fixed-width integers.
+    value, low, high = (int(x) if isinstance(x, Integral) else float(x)
+                        for x in (value, low, high))
+    if scheme not in ("unipolar", "bipolar", "log", "unbounded"):
+        raise ValueError("Unknown normalization scheme")
+    if high < low:
+        raise ValueError("Reversed normalization interval")
     if high == low:
         return 0.5 if scheme == "unipolar" else 0.0
     
     if scheme == "unipolar":
         # Standard [0, 1] range
-        normalized = (value - low) / (high - low)
+        normalized = _position(value, low, high)
         return max(0.0, min(1.0, normalized))
     
     elif scheme == "bipolar":
         # [-1, 1] range, centered at midpoint
-        midpoint = (low + high) / 2
-        half_range = (high - low) / 2
-        normalized = (value - midpoint) / half_range
+        normalized = 2 * _position(value, low, high) - 1
         return max(-1.0, min(1.0, normalized))
     
     elif scheme == "log":
         # Logarithmic scaling for large dynamic range
-        # Handles zero and negative by shifting
+        # Legacy lower clipping floor. This is a lossy display coordinate.
         safe_low = max(1e-10, low)
         safe_high = max(1e-10, high)
         safe_value = max(1e-10, value)
         
-        log_low = math.log10(safe_low)
-        log_high = math.log10(safe_high)
-        log_value = math.log10(safe_value)
-        
-        if log_high == log_low:
+        if safe_high == safe_low:
             return 0.5
-        
-        normalized = (log_value - log_low) / (log_high - log_low)
-        return max(0.0, min(1.0, normalized))
-    
-    elif scheme == "unbounded":
-        # Soft normalization using tanh for unbounded values
-        # Maps (-inf, +inf) to (-1, 1), centered at midpoint
-        midpoint = (low + high) / 2
-        scale = (high - low) / 4  # 4 standard deviations
-        
-        if scale <= 0:
+        if safe_value <= safe_low:
             return 0.0
-        
-        # tanh((x - mid) / scale) gives nice S-curve
-        normalized = math.tanh((value - midpoint) / scale)
-        return (normalized + 1) / 2  # Map to [0, 1]
-    
-    else:
-        # Default to unipolar
-        normalized = (value - low) / (high - low)
-        return max(0.0, min(1.0, normalized))
+        if safe_value >= safe_high:
+            return 1.0
+
+        def distance(x: float) -> float:
+            if x - safe_low < safe_low:
+                from fractions import Fraction
+                relative = Fraction(x) / Fraction(safe_low) - 1
+                return math.log1p(float(relative))
+            return math.log(x) - math.log(safe_low)
+
+        return distance(safe_value) / distance(safe_high)
+
+    return (math.tanh(4 * _position(value, low, high) - 2) + 1) / 2
 
 
 # Pre-configured domains
@@ -306,7 +330,10 @@ class UniversalAdapter:
         """
         # Check for custom normalizer
         if metric in self.config.normalizers:
-            return self.config.normalizers[metric](value)
+            _require_finite(value)
+            result = self.config.normalizers[metric](value)
+            _require_finite(result)
+            return result
         
         # Get scheme (default to unipolar)
         scheme = self.config.schemes.get(metric, "unipolar")
