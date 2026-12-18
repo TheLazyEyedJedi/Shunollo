@@ -26,6 +26,14 @@ For a brightness code b the common display coordinate is in [(b − 0.5)/255, (b
 
 An interval of one integer can resolve a digital input on that grid. A wider interval can still resolve some comparisons, for example when the upper limit of one reading is below the lower limit of a second. Neither calculation estimates how well a person could discriminate the cues. Pitch and brightness originate from one observation.
 
+## Optional scale for sparse nonnegative signals
+
+Use `perception.sparse_display` only when a measured zero has a distinct meaning and a positive-only reference is appropriate. Missing readings and coverage must travel separately. The module fits a median and MAD on the strictly positive reference with the same resolution floor. It rejects an all-zero reference. This separates occurrence and magnitude, a distinction also used for forecasting intermittent series in the [Switch-Hurdle preprint](https://arxiv.org/abs/2602.22685). This implementation is a static display transform and makes no forecast.
+
+The analytic coordinate is continuous through zero. A separate activity bit gates rendering. Inactive readings get code 0, zero gain and a pitch sentinel of 0 Hz. A renderer should mute them. Positive readings get the usual pitch and gain and one of 255 equal-width active brightness cells numbered 1 to 255. The cells differ from rounding a full 0 through 255 display. Keep the mapping identifier `positive-magnitude-v1` separate from the general inverse bounds described above.
+
+`midpoint` illustrates how much error a display-only interpretation could introduce. The inverse of a boundary cell's center can lie very far from the source. A larger number of distinct codes need not improve accuracy. Store original values, the reference, activity bit, time and coverage.
+
 ## Optional endpoint estimates
 
 The causal_trend module implements the one-sided local quadratic and past-block variance estimators in [Heinrichs, section 2.2, December 2026 preprint](https://arxiv.org/html/2612.01962v1). Use a regular contiguous interval and supply the sample period for physical slope units. The default uses the last ten measurements, quadratic bandwidth nine intervals, variance bandwidth five and adjacent blocks of size two. These finite settings are experimental. The shifted quartic gives both endpoints zero weight. A shock on the current tick changes the raw measurement immediately and the estimate only later. Near a jump a quadratic fit can overshoot. The variance estimate may be zero and includes nonstationary effects. No tests, significance levels or stability guarantees are inferred.
