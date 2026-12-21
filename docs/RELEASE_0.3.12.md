@@ -9,4 +9,6 @@ Maintenance release for the independently installed, domain-agnostic engine.
 
 Compatibility: scalar mapping is explicitly versioned `scalar-v2`; corrupt existing neural checkpoints now raise exceptions. Missing checkpoint files remain a no-op. These changes do not establish calibrated threat probabilities or sound/light detection superiority. See PRE_RELEASE_REVIEW.md and SCALAR_STREAM_CONTRACT.md for detailed contracts and limits.
 
-Verification before publication: 279 Core tests; Python 3.10–3.12 CI; isolated installed-wheel checks. Omnisthesia dependency migration is a separate change after package publication.
+Before publication, 279 Core tests passed along with Python 3.10–3.12
+CI and isolated installed-wheel checks. Consumer upgrades require
+separate compatibility testing.
