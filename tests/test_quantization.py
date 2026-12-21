@@ -2,6 +2,7 @@ import itertools
 
 import numpy as np
 import pytest
+
 from shunollo_core.perception.quantization import integer_bounds
 from shunollo_core.perception.reference_projection import (
     MAX_EXACT_INT,

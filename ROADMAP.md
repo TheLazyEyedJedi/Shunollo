@@ -1,51 +1,37 @@
-# Shunollo Roadmap
+# Shunollo roadmap
 
-**Last Updated**: January 2026
+Updated 21 December 2026. This roadmap describes evidence needed for a
+decision. There is no scheduled production-readiness milestone.
 
-This roadmap shows planned features for the open-source Shunollo project. All features listed here will be available to everyone under Apache 2.0.
+## Available today
 
----
+The [published 0.3.14 package](https://pypi.org/project/shunollo/0.3.14/)
+includes the bounded count image, explicit memory contracts and
+symbolic-mapping repairs. See the [release notes](RELEASE_NOTES.md).
+The library and runtime have separate import namespaces in one distribution.
 
-## v0.1.0 - Foundation (Completed Q4 2025)
-- [x] **Physics Engine**: Energy, Entropy, Roughness, Flux, Viscosity
-- [x] **Neural Substrate**: Reservoir Computing (ESN)
-- [x] **Autoencoder**: Anomaly Detection via Reconstruction Error
-- [x] **Homeostatic Plasticity**: Energy-conserving learning
-- [x] **Safety Governor**: Value alignment protection
-- [x] **Examples**: Finance, Health, IoT, DevOps
+## Under evaluation in source
 
-## v0.2.0 - Sensory Expansion (Completed Jan 2026)
-- [x] **Physics-RAG (The Recall Loop)**: Episodic memory recall during perception (Déjà Vu)
-- [ ] **Interoception**: Internal state modeling (Temperature, Hunger)
-- [ ] **Chronoception**: Time perception and rhythm detection
-- [ ] **Improved Habituation**: Adaptive RAS thresholds
-- [ ] **ONNX Export**: Deploy neural models externally
+| Area | What now works in the preview | Next check |
+| --- | --- | --- |
+| Time | Fixed counts, ordered pairs, event ticks and explicit gaps | Exercise interrupted streams and independent clock sources with known offsets. |
+| Precision | Exact integer traits, finite input checks and portable paired JSON | Confirm compatibility with downstream readers, including mixed-version inputs. |
+| Perception | Calibrated display coordinates and quantization bounds | Compare against ordinary plots and direct values in a blinded task with equal information. |
+| State | Optional elapsed-time filtering and trailing trend estimates | Verify endpoints across cadences and report missed or shifted short peaks. |
+| Packaging | Separate development version and installed-wheel checks | Repeat in clean supported environments and document any migration before tagging. |
 
-## v0.3.0 - Distributed Brain (Completed Jan 2026)
-- [x] **Multi-Agent Coordination**: Distributed reservoir networks
-- [x] **Federated Learning**: Privacy-preserving weight sharing
-- [x] **High Availability**: Clustered Thalamus (Redis Sentinel)
+## What would change the decision?
 
-## v0.3.8 - The Reliability Release (Current)
-- [x] **Modular Physics**: Split into sub-engines (Thermodynamics, Quantum, Optics)
-- [x] **Performance**: <0.1ms latency verified
-- [x] **Privacy**: Full removal of development metadata
+A representation needs a defined quantity, units and a control.
+Measure reconstruction error, lost coverage and runtime cost separately.
+Keep unsuccessful comparisons. If a simpler mapping achieves the same
+result, prefer it unless the additional contract serves a demonstrated need.
 
-## v1.0.0 - Production Ready (Q4 2026)
-- [ ] **API Stability**: Semantic versioning commitment
-- [ ] **Performance Benchmarks**: Documented latency/throughput
-- [ ] **Authentication Providers**: Pluggable auth interfaces
-- [ ] **Audit Logging**: Event trail infrastructure
-- [ ] **Multi-Region Support**: Geo-distributed processing
+For claims about interpretation, use independent source groups, an agreed
+error budget and records of abstentions. A detector or action policy
+belongs in the consuming application. A feature name, test count or
+simulated example cannot demonstrate readiness for a particular industry.
 
----
-
-## How to Contribute
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. All features are open for community contribution.
-
-## Commercial Applications
-
-Shunollo is designed to be a foundation for building applications. If you're building a commercial product on Shunollo, we'd love to hear about it!
-
-Contact: **hello@shunollo.org**
+The earlier project essays and release materials are retained for
+design context. Their timing estimates and target dates are historical.
+See [testing](docs/TESTING.md) and [contributing](CONTRIBUTING.md).

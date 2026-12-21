@@ -1,4 +1,7 @@
-# Numeric fidelity in the research branch
+# Numeric fidelity in the development source
+
+These features are part of the unreleased preview. For the published
+package see the [0.3.14 contract](RELEASE_0.3.14.md).
 
 ## Normalization and symbolic measurement tests
 

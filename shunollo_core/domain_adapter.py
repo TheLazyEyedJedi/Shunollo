@@ -40,24 +40,27 @@ Any data source can be adapted:
 - Financial data (prices, volumes, order flow)
 - Any time-series or event stream
 """
-from typing import Dict, Any, Optional, Callable, Literal
-from dataclasses import dataclass, field
 import math
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from numbers import Integral, Real
-from shunollo_core.physics import (
-    calculate_entropy,
-    calculate_energy,
-    calculate_roughness,
-    calculate_viscosity,
-    calculate_harmony,
-    calculate_flux,
-    calculate_dissonance,
-    calculate_ewr,
-    calculate_volatility_index,
-    calculate_action_potential,
-    calculate_hamiltonian,
+from typing import Literal
+
+# Preserve the physics names historically exported by this module.
+from shunollo_core.physics import (  # noqa: F401
     Psychophysics,
     StressTensor,
+    calculate_action_potential,
+    calculate_dissonance,
+    calculate_energy,
+    calculate_entropy,
+    calculate_ewr,
+    calculate_flux,
+    calculate_hamiltonian,
+    calculate_harmony,
+    calculate_roughness,
+    calculate_viscosity,
+    calculate_volatility_index,
 )
 
 # Normalization scheme type
@@ -71,16 +74,16 @@ class DomainConfig:
     name: str
     
     # Normalization bounds for each metric: (low, high)
-    bounds: Dict[str, tuple] = field(default_factory=dict)
+    bounds: dict[str, tuple] = field(default_factory=dict)
     
     # Normalization scheme per metric: "unipolar", "bipolar", "log", "unbounded"
-    schemes: Dict[str, NormScheme] = field(default_factory=dict)
+    schemes: dict[str, NormScheme] = field(default_factory=dict)
     
     # Stevens' Law exponents for each metric (optional)
-    exponents: Dict[str, float] = field(default_factory=dict)
+    exponents: dict[str, float] = field(default_factory=dict)
     
     # Custom normalizers (optional)
-    normalizers: Dict[str, Callable[[float], float]] = field(default_factory=dict)
+    normalizers: dict[str, Callable[[float], float]] = field(default_factory=dict)
 
 
 def _require_finite(*values: float) -> None:
@@ -299,7 +302,7 @@ class UniversalAdapter:
         # qualia is now a PhysicsProfile ready for the AI
     """
     
-    def __init__(self, domain: str = "generic", custom_config: Optional[DomainConfig] = None):
+    def __init__(self, domain: str = "generic", custom_config: DomainConfig | None = None):
         """
         Initialize adapter for a specific domain.
         
@@ -362,7 +365,7 @@ class UniversalAdapter:
             return normalized ** exponent
         return normalized
     
-    def process(self, raw_data: Dict[str, float]) -> Dict[str, float]:
+    def process(self, raw_data: dict[str, float]) -> dict[str, float]:
         """
         Process raw domain data into physics qualia.
         
@@ -394,10 +397,10 @@ class UniversalAdapter:
     
     def _compute_qualia(
         self, 
-        raw: Dict[str, float], 
-        normalized: Dict[str, float],
-        perceived: Dict[str, float]
-    ) -> Dict[str, float]:
+        raw: dict[str, float],
+        normalized: dict[str, float],
+        perceived: dict[str, float]
+    ) -> dict[str, float]:
         """
         Compute physics qualia from processed inputs.
         
@@ -416,7 +419,7 @@ class UniversalAdapter:
             variance = 0.0
         
         # Von Mises stress for distortion detection
-        is_distortion, von_mises, mean_pressure = StressTensor.is_distortion_anomaly(
+        is_distortion, von_mises, _mean_pressure = StressTensor.is_distortion_anomaly(
             values[:3] if len(values) >= 3 else values + [0.0] * (3 - len(values))
         )
         

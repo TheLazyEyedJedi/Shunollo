@@ -1,6 +1,8 @@
 import json
+
 import pytest
-from shunollo_core.perception.paired_timeline import PairedTimeline, MAX_COUNT
+
+from shunollo_core.perception.paired_timeline import MAX_COUNT, PairedTimeline
 
 
 def test_exact_and_gaps():

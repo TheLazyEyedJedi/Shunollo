@@ -3,6 +3,7 @@ import math
 from itertools import product
 
 import pytest
+
 from shunollo_core.perception.count_trace import UINT64_MAX, CountTrace
 
 

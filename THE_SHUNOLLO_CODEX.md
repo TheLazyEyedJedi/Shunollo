@@ -1,5 +1,9 @@
 # THE SHUNOLLO CODEX: Bio-Digital Architecture
 
+> Historical design essay. The biological language describes the project's
+> inspiration. See the [current guide](README.md) for the implemented
+> measurement contracts, release boundary and limitations.
+
 ## I. THE CORE PHILOSOPHY
 **"We are not building a logging tool; we are building a synthetic organism."**
 

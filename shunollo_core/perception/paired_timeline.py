@@ -1,10 +1,13 @@
 """An ordered pair of count channels at a fixed cadence, with explicit gaps."""
 
+import re
 from dataclasses import dataclass
 from math import fsum, log1p, sqrt
 
 VERSION = "paired-timeline-v1"
+PORTABLE_VERSION = "paired-timeline-v2"
 MAX_COUNT = 2**53 - 1
+MAX_PERIOD_NS = 2**64 - 1
 
 
 def _similarity(left, right):
@@ -35,7 +38,7 @@ class PairedTimeline:
                 raise ValueError("expected a pair of unsigned counts or None")
 
     def encode(self):
-        """Return JSON-compatible rows of relative time, total and signed difference."""
+        """Return v1 rows. Their offsets and totals require exact integer transport."""
         return {
             "version": VERSION,
             "period_ns": self.period_ns,
@@ -48,10 +51,45 @@ class PairedTimeline:
             ],
         }
 
+    def encode_portable(self):
+        """Encode a uint64 period as decimal text and each safe count directly.
+
+        The array index fixes the relative bin number. Compute derived times and
+        totals with integer arithmetic after decoding, outside binary64 JSON.
+        """
+        if self.period_ns > MAX_PERIOD_NS:
+            raise ValueError("portable period exceeds unsigned 64-bit range")
+        return {
+            "version": PORTABLE_VERSION,
+            "period_ns": str(self.period_ns),
+            "samples": [None if pair is None else list(pair) for pair in self.samples],
+        }
+
+    @classmethod
+    def _decode_portable(cls, data):
+        if data.keys() != {"version", "period_ns", "samples"}:
+            raise ValueError("unexpected portable timeline fields")
+        text = data["period_ns"]
+        if type(text) is not str or not re.fullmatch(r"[1-9][0-9]{0,19}", text):
+            raise ValueError("expected a canonical positive decimal period")
+        period = int(text)
+        if period > MAX_PERIOD_NS:
+            raise ValueError("portable period exceeds unsigned 64-bit range")
+        samples = data["samples"]
+        if type(samples) is not list or any(
+            p is not None and (type(p) is not list or len(p) != 2) for p in samples
+        ):
+            raise ValueError("expected a list of count pairs or gaps")
+        return cls(period, tuple(None if p is None else tuple(p) for p in samples))
+
     @classmethod
     def decode(cls, data):
-        """Check cadence, parity, range and missingness before reconstruction."""
-        if type(data) is not dict or data.get("version") != VERSION:
+        """Accept portable direct pairs or the original exact-integer rows."""
+        if type(data) is not dict:
+            raise ValueError("expected a timeline object")
+        if data.get("version") == PORTABLE_VERSION:
+            return cls._decode_portable(data)
+        if data.get("version") != VERSION:
             raise ValueError("unknown timeline format")
         period = data.get("period_ns")
         rows = data.get("rows")

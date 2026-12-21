@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 import pytest
+
 from shunollo_core.perception.causal_trend import CausalTrend
 from shunollo_core.perception.reference_projection import (
     ReferenceScale,

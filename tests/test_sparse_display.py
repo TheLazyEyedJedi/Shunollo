@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 import pytest
+
 from shunollo_core.perception.reference_projection import ReferenceScale
 from shunollo_core.perception.sparse_display import (
     fit_magnitudes,
