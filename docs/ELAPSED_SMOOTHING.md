@@ -1,4 +1,4 @@
-# Optional elapsed-time smoothing (unreleased)
+# Optional elapsed-time smoothing
 
 `VestibularDynamics.integrate_elapsed(value, dt=seconds)` uses the constructor's
 `time_constant` as an e-folding time in seconds. A constant input applied over the
@@ -17,8 +17,8 @@ analysis/presentation operations; neither is a required step in data translation
 The complete precise sequence can be inverted with known state and parameters;
 quantization, discarded samples or a final value alone can prevent recovery.
 
-This change is source-only and unreleased. Applications continue importing their
-published versions until an explicit release and dependency update is tested.
+Use Shunollo 0.4.0 or later for the elapsed method. Recheck the sampling
+and gap policy when switching an existing application.
 
 ## Reference checks and limits
 

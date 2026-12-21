@@ -1,7 +1,6 @@
 # Host-owned audit logging
 
-The two audit helpers in [0.3.13](RELEASE_0.3.13.md) and
-[0.3.14](RELEASE_0.3.14.md) forward requests to the host's
+Since [0.3.13](RELEASE_0.3.13.md), the two audit helpers forward requests to the host's
 [`AbstractMemory`](../shunollo_core/memory/base.py) implementation.
 Supply it with the keyword argument `memory` on every call.
 

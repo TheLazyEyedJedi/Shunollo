@@ -5,8 +5,25 @@ Run from a clean checkout in a dedicated Python 3.10+ virtual environment.
 ```bash
 python -m pip install ".[dev]" build
 python -m pytest -q tests
-python -m build --wheel
+python -m build
 ```
+
+To reproduce the release gate, use Python 3.12 and the build tool versions
+in [the release workflow](../.github/workflows/publish.yml). Run these checks
+in a fresh checkout with no prior `dist/` or build tree. Add any new Python
+file in the two packages, `tests/` or `scripts/` to [MANIFEST.in](../MANIFEST.in)
+as an explicit entry. Inspect changes to that list before approving them.
+
+```bash
+python -I -m twine check --strict dist/*
+check-wheel-contents --toplevel shunollo_core,shunollo_runtime dist/*.whl
+python -I scripts/check_distribution.py dist --tag v0.4.0
+```
+
+In the first two commands the shell expands the file patterns.
+In PowerShell pass the individual filenames. The archive verifier compares
+the payload with the checkout, checks generated metadata and licenses, and
+rejects unapproved names, symlinks, duplicates and mismatched records.
 
 For an installed-package check, install the newly built wheel by its
 exact filename in a second, empty environment. From the repository root,
@@ -14,13 +31,15 @@ run the following with that environment's interpreter.
 
 ```bash
 python -m pip check
-python -I scripts/check_installed_runtime.py
+python -I -B scripts/check_installed_runtime.py
 ```
 
 The isolated interpreter avoids importing a checkout in place of the
-installed distribution. The runtime check covers the signal model, local
+installed distribution. The script imports every packaged Python module and checks the signal model, local
 audit persistence and independent symbolic memory instances. It uses
-temporary storage. Run the optional transport comparison with Node.js
+temporary storage. Repeat with the wheel’s [runtime extra](RUNTIME_AUDIT.md)
+and `--runtime` to check the Redis import without connecting to a server.
+Run the optional transport comparison with Node.js
 on your path.
 
 ```bash

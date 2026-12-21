@@ -1,4 +1,4 @@
-# Cybernetic memory contracts (0.3.14 source)
+# Cybernetic memory contracts
 
 This change repairs generic symbolic feedback and recall boundaries. It does not
 train a language model, connect a network application, or certify detection.
@@ -25,6 +25,6 @@ Existing vector normalization and legacy encoding outputs are unchanged.
 The generic codon-weight reader delegates caching to the owning adapter;
 agent-name-only process caches could leak values between different hosts.
 
-Validation: 293 engine tests passed locally before package publication. This is
-source work until the independently built wheel is released; applications must
-not substitute a sibling editable install for a published dependency.
+See [the test guide](TESTING.md) for source and isolated wheel checks.
+Pin a published version for consumer tests. Review the [0.4.0 storage
+changes](RELEASE_0.4.0.md) before enabling feedback or snapshots.

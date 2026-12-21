@@ -1,7 +1,7 @@
 # Reconstructing symbolic traits
 
 `TraitMemory` accepts counts supplied by the host. Each instance keeps
-its own state. The example below uses [shunollo 0.3.14](RELEASE_0.3.14.md).
+its own state. The example below uses [shunollo 0.4.0](RELEASE_0.4.0.md).
 The snapshot contains three observations of one legacy label. Splitting
 that label gives two traits with three counts each. Summing the resulting
 trait counts would overstate the number of observations.

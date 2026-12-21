@@ -1,4 +1,4 @@
-# Irregular event times (source preview)
+# Irregular event times
 
 Use `EventTimeline` when individual event times matter. A fixed count grid can lose the order and separation of events within each bin. The timeline preserves integer times relative to a caller-supplied origin, including ties. It has no default period search or action policy.
 

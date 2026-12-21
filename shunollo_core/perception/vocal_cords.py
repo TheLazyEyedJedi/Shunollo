@@ -30,7 +30,6 @@ try:
     HAS_TTS = True
 except ImportError:
     HAS_TTS = False
-    print("[WARN] [VocalCords] pyttsx3 not found. Speech disabled.")
 
 def _tts_worker(text: str, output_path: str, rate: int):
     """

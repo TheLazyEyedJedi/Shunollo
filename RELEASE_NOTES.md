@@ -1,12 +1,10 @@
 # Shunollo release notes
 
-## Development source · 0.3.15.dev0
+## [0.4.0](docs/RELEASE_0.4.0.md) · timing, precision and explicit storage
 
 - Removed duplicate abstract declarations for audit and cluster feedback
   reads. Both retain the effective default limit of 100. Hosts control
   retention and ordering.
-
-Unreleased. Installing 0.3.14 from PyPI does not include the following work.
 
 - [Count traces](docs/numeric-fidelity.md), [event timelines](docs/EVENT_TIMELINE.md)
   and [paired timelines](docs/PAIRED_TIMELINE.md) retain timing and explicit gaps
@@ -23,8 +21,14 @@ Unreleased. Installing 0.3.14 from PyPI does not include the following work.
   through any intermediary.
 - New projection helpers reject masked data, including nested masked
   channels. Supply explicit gaps or handle missing values in the host.
+- Feedback export and weight snapshots require a host-selected path.
+  Manual trait feedback and prompt construction now use explicit inputs.
+  The sensory worker starts at first accepted dispatch.
+- New archives use an explicit source list, omit local observations and
+  saved state, and declare NetworkX for the graph module. The distribution
+  includes the full Apache 2.0 license and the original copyright notice.
 
-## Published versions
+## Earlier versions
 
 - [0.3.14](docs/RELEASE_0.3.14.md) · bounded count images, host-owned
   feedback and symbolic memory repairs.

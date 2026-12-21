@@ -55,7 +55,6 @@ class Hippocampus:
         if type(max_cache_size) is not int or max_cache_size < 1:
             raise ValueError('max_cache_size must be a positive integer')
         self.storage_path = Path(config.storage["cache_dir"]) / "episodic_memory.jsonl"
-        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
         
         # In-memory cache for O(1) access (fixes Issue 1: O(n) scan)
         self._cache: Optional[List[ShunolloSignal]] = None
@@ -95,6 +94,7 @@ class Hippocampus:
         if isinstance(record.get("timestamp"), datetime):
             record["timestamp"] = record["timestamp"].isoformat()
         
+        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
         # File locking for thread safety (fixes Issue 4)
         with open(self.storage_path, "a", encoding="utf-8") as f:
             try:

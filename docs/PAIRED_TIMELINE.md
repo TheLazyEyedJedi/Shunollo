@@ -1,4 +1,4 @@
-# Paired count timelines (source preview)
+# Paired count timelines
 
 The optional `PairedTimeline` class in `shunollo_core.perception.paired_timeline` retains two ordered count channels on a fixed grid. No existing transducer behavior changes.
 

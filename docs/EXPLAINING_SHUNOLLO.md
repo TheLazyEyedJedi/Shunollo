@@ -15,7 +15,7 @@ The image alone cannot tell you when a sensor stopped reporting.
 **When did they arrive?** Two events at the start of a second and two at the
 end give the same one-second count. A reversible count encoding preserves
 that count. Recovering the original instants requires an event record.
-The source preview has separate [event](EVENT_TIMELINE.md) and
+Shunollo 0.4.0 has separate [event](EVENT_TIMELINE.md) and
 [count](numeric-fidelity.md) formats for this reason.
 
 **Did anything change?** Compare the raw signal with a stated reference. A

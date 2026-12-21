@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 import numpy as np
 from shunollo_core.domain_adapter import UniversalAdapter
@@ -46,10 +48,19 @@ def test_full_sensory_motor_pipeline(e2e_setup):
     assert signal["roughness"] > 0.1 # Relaxation: generic domains have lower sensitivity
     
     # --- STEP 2: DISPATCH ---
-    # In a real system, NervousSystem runs in a background thread.
-    # For this test, we verify the dispatch enqueues correctly.
+    # Observe delivery. Queue length races with the worker consuming the item.
+    delivered = threading.Event()
+    observed = []
+
+    def receive(key, data):
+        observed.append((key, data))
+        engine._shutdown = True
+        delivered.set()
+
+    engine._process_event = receive
     engine.dispatch("test_correlation", raw_data)
-    assert not engine._queue.empty()
+    assert delivered.wait(5)
+    assert observed == [("test_correlation", raw_data)]
     
     # --- STEP 3: INFERENCE ---
     from shunollo_core.physics.mechanics import vectorize_sensation

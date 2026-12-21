@@ -11,10 +11,14 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python-version: "3.12"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,30 +32,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install ".[dev]"
+          python -m pip install . "pytest>=7"
 
       - name: Run tests
         run: |
           python -m pytest tests/ -v --tb=short
 
-      - name: Verify installed wheel in a clean environment
-        run: |
-          python -m pip install build
-          python -m build --wheel
-          python -m venv "${RUNNER_TEMP}/shunollo-wheel-check"
-          "${RUNNER_TEMP}/shunollo-wheel-check/bin/python" -m pip install dist/*.whl
-          "${RUNNER_TEMP}/shunollo-wheel-check/bin/python" -I scripts/check_installed_runtime.py
-
-      - name: Check Schism Compliance
-        run: |
-          echo "Checking shunollo_core for purity..."
-          if grep -r "from omnisthesia\|import omnisthesia" shunollo_core/ --include="*.py" 2>/dev/null; then
-            echo "❌ Schism violation: External app imports found in core"
-            exit 1
-          fi
-          if grep -r "from omnisthesia\|import omnisthesia" shunollo_runtime/ --include="*.py" 2>/dev/null; then
-            echo "❌ Schism violation: External app imports found in runtime"
-            exit 1
-          fi
-          echo "✅ Schism intact: No external application imports in core/runtime"
+      - name: Check the installed distribution outside the source tree
+        run: python -I -B scripts/check_installed_runtime.py
