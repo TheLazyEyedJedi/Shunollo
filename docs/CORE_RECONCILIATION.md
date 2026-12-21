@@ -1,44 +1,24 @@
-# Core Reconciliation Note
+# Package and source boundaries
 
-## Why this exists
+The maintained Python distribution is [shunollo](https://pypi.org/project/shunollo/).
+It contains the `shunollo_core` library and the `shunollo_runtime` namespace.
+The optional `runtime` extra adds Redis support. See [project metadata](../pyproject.toml)
+for dependencies. The import name alone does not identify a distribution or version.
 
-The main Shunollo repository predates the standalone `shunollo_core` extraction, but it also contains implementation work newer than that extraction. The repositories are not simply old and new copies.
+An earlier standalone Core extraction and other historical snapshots exist.
+They have different packaging and diverging implementations. Treat them as
+historical comparison material. Never combine them by copying one tree over
+another or by adding old folders to the Python path.
 
-- **Standalone `shunollo_core`** records the intended domain-agnostic separation.
-- **This repository** contains richer later physics, memory, cognition, perception, ESN, Physics-RAG, and runtime work.
-- **Omnisthesia** deployed with another bundled Core snapshot.
+## Ownership
 
-## Required interpretation
+- The library owns reusable transformations, numerical contracts and state primitives.
+- The runtime owns delivery and integration utilities. Keep it separate from application policy.
+- Host applications own input meaning, acquisition, units, permissions,
+  persistence, operator interfaces and any action based on the output.
 
-Do not copy this repository wholesale into standalone Core, and do not discard it in favor of the smaller extraction. Reconcile component by component.
-
-Classify each subsystem as:
-
-- **Migrate to Core** — generic and independently useful.
-- **Keep in Shunollo runtime/reference tooling** — higher-level orchestration, examples, developer tooling, or release concerns.
-- **Move to Omnisthesia** — network/security-specific.
-- **Refactor** — reusable concept with domain coupling.
-- **Archive** — duplicated, obsolete, or superseded.
-- **Investigate** — behavior or intent is unclear.
-
-## Architectural contract
-
-1. Canonical Core must remain independently usable and domain-agnostic.
-2. Core must not import Omnisthesia or encode network concepts.
-3. Omnisthesia and future applications consume Core through stable public interfaces.
-4. Generic functionality must be migrated with tests and behavioral comparison.
-5. At least one unrelated, non-network example must prove the abstraction.
-6. The vendored Core in Omnisthesia is removed only after dependency and deployment parity is verified.
-7. Preserve history until unique features, tests, and release behavior are accounted for.
-
-## Target state
-
-```text
-canonical shunollo_core
-        |
-        +-- Omnisthesia
-        +-- Shunollo reference/runtime tooling
-        +-- future domain applications
-```
-
-For the full history and non-regression rules, see `ARCHITECTURE_HISTORY.md` in the standalone `TheLazyEyedJedi/shunollo_core` repository.
+Before porting historical work, identify its origin and license, compare
+behavior on identical inputs and add tests for the specific gap. Check a
+clean installed wheel from outside the source tree. Demonstrate the
+abstraction in an unrelated domain. Retain original history until unique
+behavior and migration costs are understood.

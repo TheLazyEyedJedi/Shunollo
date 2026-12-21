@@ -1,95 +1,53 @@
-# Shunollo Testing Strategy
-**Last Updated**: 2026-01-09
-**Coverage**: 228 Tests (Unit, Integration, Functional, Performance)
+# Testing Shunollo
 
-## 1. Philosophy: "Trust but Verify the Physics"
+Run from a clean checkout in a dedicated Python 3.10+ virtual environment.
 
-Shunollo is a **Mathematical Engine**. Unlike traditional software where "it works if it doesn't crash," Shunollo works only if the mathematics are physically and biologically correct.
-
-Our testing strategy focuses on four pillars:
-1.  **Mathematical Correctness**: Do the equations (Entropy, Von Mises, Stevens' Law) match their academic definitions?
-2.  **Biological Plausibility**: Does the system behave like a nervous system? (e.g., Sensory adaptation, Homeostasis).
-3.  **Architectural Stability**: Do the loosely coupled components integrate without data loss?
-4.  **Performance & Real-Time**: Does the system maintain <100ms inference loops under load?
-
----
-
-## 2. Test Structure
-
-Tests are located in the `tests/` directory and mirror the core architecture.
-
-| Test Category | Description | Count |
-| :--- | :--- | :--- |
-| **Unit** | Individual physics/math functions in `mechanics.py`, `stats.py`, etc. | 156 |
-| **Integration** | Coupling between modules (e.g., Physics $\to$ Agent). | 42 |
-| **Functional** | Full scenarios like `test_e2e_pipeline.py` and root examples. | 26 |
-| **Performance** | Benchmarks for latency and throughput in `test_performance.py`. | 4 |
-
----
-
----
-
-## 3. How to Run Tests
-
-### Standard Run (All Tests)
 ```bash
-python -m pytest tests/
+python -m pip install ".[dev]" build
+python -m pytest -q tests
+python -m build --wheel
 ```
 
-### Verbose Run (See all pass/fail)
+For an installed-package check, install the newly built wheel by its
+exact filename in a second, empty environment. From the repository root,
+run the following with that environment's interpreter.
+
 ```bash
-python -m pytest tests/ -v
+python -m pip check
+python -I scripts/check_installed_runtime.py
 ```
 
-### Stop on First Failure (Debugging)
+The isolated interpreter avoids importing a checkout in place of the
+installed distribution. The runtime check covers the signal model, local
+audit persistence and independent symbolic memory instances. It uses
+temporary storage. Run the optional transport comparison with Node.js
+on your path.
+
 ```bash
-python -m pytest tests/ -x
+python -I scripts/check_paired_transport.py
 ```
 
-### Run Specific Category
-```bash
-python -m pytest tests/test_advanced_physics.py
-```
+The [transport experiment](PAIRED_TIMELINE.md#what-the-format-test-measures)
+uses a boundary grid. The ordinary Python tests simulate numeric rounding
+without requiring Node.js.
 
----
+## Review by contract
 
-## 4. Key Validation Areas
+| Property | Test | What to inspect |
+| --- | --- | --- |
+| Input validation | [Numeric preservation](../tests/test_numeric_preservation.py) | Rejections before state changes, large integers and constant ranges |
+| Exact time and gaps | [Count traces](../tests/test_count_trace.py), [events](../tests/test_event_timeline.py) | Repeated peaks and events, missing versus measured zero, invalid times |
+| Two-channel timing | [Paired summaries](../tests/test_paired_timeline.py), [transport](../tests/test_paired_transport.py) | Direction changes, sample order, wire versions and integer safety |
+| Display resolution | [Reference mapping](../tests/test_reference_projection.py), [bounds](../tests/test_quantization.py), [sparse display](../tests/test_sparse_display.py) | Precision, tied codes and rejection of hidden masked values |
 
-### 4.1 Advanced Physics (v0.3.7)
-Verified in `test_advanced_physics.py`:
-*   **Stevens' Power Law**: Confirms that 5% signal increase $\neq$ 5% sensation increase. (e.g., Pain scales exponentially).
-*   **Vestibular Dynamics**: Confirms that rapid acceleration inputs integrate into a sustained "velocity" state (simulating dizziness/alertness).
-*   **Poisson Statistics**: Confirms detection probability drops correctly as signal approaches the noise floor (Quantum limit).
-*   **Von Mises Stress**: Confirms that asymmetric system loads (bottlenecks) trigger alerts while uniform high loads do not.
+A passing suite checks the tested contracts in the selected environment.
+Keep interpreter and dependency versions with any benchmark. Separate
+cold startup, steady state and end-to-end timings. Record input sizes,
+hardware, memory limits, repetitions and uncertainty before comparing
+performance. A warning about memory capacity is a reason to review
+retrieval quality at that load.
 
-### 4.2 Cognitive Engine
-Verified in `test_active_inference.py`:
-*   **Surprise Minimization**: Agents actively update beliefs to minimize prediction error.
-*   **Drift Diffusion**: Decisions are stochastic and urgency-driven (Collapsing Bounds).
-*   **Thermodynamics**: Thinking generates heat (Landauer's Principle); fatigue reduces precision.
-
-### 4.3 Holographic Memory
-Verified in `test_holographic.py`:
-*   **Superposition**: Multiple signals can be stored in the same complex encoding.
-*   **Associative Recall**: A partial cue retrieves the full original pattern.
-
----
-
-## 5. Adding New Tests
-
-When adding a new physics module (e.g., `NewForce.py`):
-1.  Create `tests/test_new_force.py`.
-2.  **Zero-Value Test**: What happens at 0 input? (Should be 0 energy).
-3.  **Linearity Test**: If I double input, does output double? (Or follow Power Law?).
-4.  **Boundary Test**: What happens at `math.inf` or `NaN`?
-5.  **Integration Test**: Create a scenario in `test_integration_math.py` combining it with existing senses.
-
----
-
-## 6. Current Status (v0.3.7)
-
-*   **Total Tests**: 228
-*   **Result**: 100% Passing
-*   **Known Flaky Tests**: None.
-
-*Authorized by Shunollo Core Team.*
+For application-level evaluation, keep original measurements available,
+freeze a simple comparison rule before inspecting held-out outcomes and
+report missing evidence separately. A task benefit requires a matched
+comparison with known outcomes.

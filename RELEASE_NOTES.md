@@ -1,4 +1,39 @@
-# Shunollo 0.3.11
+# Shunollo release notes
+
+## Development source · 0.3.15.dev0
+
+Unreleased. Installing 0.3.14 from PyPI does not include the following work.
+
+- [Count traces](docs/numeric-fidelity.md), [event timelines](docs/EVENT_TIMELINE.md)
+  and [paired timelines](docs/PAIRED_TIMELINE.md) retain timing and explicit gaps
+  within their respective input bounds. Choose the opt-in v2 paired format
+  for a JavaScript JSON relay. The original v1 writer is unchanged.
+- Optional [elapsed-time smoothing](docs/ELAPSED_SMOOTHING.md), trailing
+  estimates, calibrated projections and quantization checks make the time
+  assumptions and display losses measurable.
+- Normalization now rejects invalid and nonfinite input before updating
+  history. Validate custom normalizers and interval bounds when migrating.
+- Native integers remain integers in symbolic trait encoding. Recheck
+  cache keys built from old floating-point tokens. Existing float tokens
+  retain their type. Keep very large counters in an exact representation
+  through any intermediary.
+- New projection helpers reject masked data, including nested masked
+  channels. Supply explicit gaps or handle missing values in the host.
+
+## Published versions
+
+- [0.3.14](docs/RELEASE_0.3.14.md) · bounded count images, host-owned
+  feedback and symbolic memory repairs.
+- [0.3.13](docs/RELEASE_0.3.13.md) · explicit host audit access.
+- [0.3.12](docs/RELEASE_0.3.12.md) · see the version-specific migration notes.
+
+## Earlier records
+
+Older release notes, targets and benchmarks are preserved below for
+historical context. Check the [current test guide](docs/TESTING.md)
+before relying on any performance estimate.
+
+### Shunollo 0.3.11
 
 Release candidate. This patch restores symbolic trait reconstruction using explicit host-supplied count snapshots and independent `TraitMemory` instances. It removes the missing legacy-memory import, validates reconstruction atomically, and preserves the existing module-level API for in-memory use. Hosts own persistence and the selection of historical counts; learned weights are not counts.
 
@@ -10,7 +45,7 @@ Validation before tagging: full tests across Python 3.10–3.12; clean installed
 
 ## Historical release notes (claims retained as historical, not revalidated here)
 
-# Shunollo v0.3.9 Release Notes
+### Shunollo v0.3.9 Release Notes
 v0.3.7: "Stable Release"
 
 **Date**: 2026-01-09

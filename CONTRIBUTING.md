@@ -1,68 +1,44 @@
 # Contributing to Shunollo
 
-**"The Code is the Anatomy."**
+Start with [the current release and development preview](README.md) and
+[the roadmap](ROADMAP.md). Generic transformations belong in
+`shunollo_core`. Keep network calls, host data, application-specific
+decisions and credentials out of the library. Runtime transport belongs
+in `shunollo_runtime`. The [declared dependencies](pyproject.toml) apply
+to the distribution. Explain any proposed additions and their packaging cost.
 
-Thank you for your interest in contributing to Shunollo. We are building the world's first Biomimetic Physics Engine for Cognitive Architectures. To maintain the integrity of the ["Isomorphic Architecture"](README.md#architecture), we ask all internal and external contributors to follow these guidelines.
+## Set up a branch
 
-## 1. The Prime Directive (The Schism)
-Shunollo is strictly divided into two domains. You must know which one you are editing:
+Use Python 3.10 or later and an isolated virtual environment.
 
-*   **`shunollo_core/` (The Brain)**: Pure Physics and Math.
-    *   **Rule**: NO external dependencies (except `numpy`).
-    *   **Rule**: NO networking code. NO database access.
-    *   **Rule**: Must run offline.
-*   **`shunollo_runtime/` (The Nerves)**: The transport layer.
-    *   **Rule**: Moves data from A to B (e.g., Redis, HTTP).
-    *   **Rule**: Never contains business logic.
-
-## 2. Development Setup
-
-### Prerequisite
-*   Python 3.9+
-*   Poetry (Recommended) or pip
-
-### Installation
 ```bash
 git clone https://github.com/TheLazyEyedJedi/Shunollo.git
-cd shunollo
-pip install -e ".[dev]"
+cd Shunollo
+git switch -c feature/measurement-contract
+python -m pip install ".[dev]" build
+python -m pytest -q tests
 ```
 
-## 3. Security Standards (The Immune System)
-We maintain a "Zero Risk" posture for the core library.
+## Describe and test the change
 
-*   **Banned**: `pickle` (Use `json` or `numpy.savez`).
-*   **Banned**: `eval()` / `exec()`.
-*   **Banned**: Network calls in `shunollo_core`.
-*   **Mandatory**: All input vectors must be validated/clamped before processing.
+1. Document input units, valid ranges, clock assumptions, missing values
+   and the precise output. Label estimates and irreversible steps.
+2. Include a small synthetic example, a direct control and at least one
+   case that would break the claim. Test state after an invalid input.
+3. Keep untrusted values out of dynamic evaluation and unsafe object
+   deserialization. Validate before processing. Only clip values when
+   the mapping defines that behavior.
+4. Document compatibility and version changes for wire formats. Check
+   old readers and visible failures. Keep research data and local
+   machine configuration outside the repository.
+5. Run the [suite and clean wheel checks](docs/TESTING.md). Include the
+   environment, results, known limits and any warnings with the pull request.
 
-## 4. Running Tests
-We require all tests to pass before merging.
+Add type annotations and docstrings for public APIs. Keep mathematical
+language tied to the implemented calculation. Be specific and respectful
+in issue reports and reviews.
 
-### Run All Tests
-```bash
-python -m pytest tests/ -v
-```
-
-> **Note**: For a detailed explanation of our testing philosophy, strategy, and coverage areas, please see **[TESTING.md](docs/TESTING.md)**.
-
-## 5. Code Style (The Codex)
-*   **Docstrings**: All public functions must explain the *Physics Mapping* (e.g., "Maps CPU Load to Lagrangian Action").
-*   **Type Hinting**: Required for all new code.
-*   **Zero-Shot**: If a new feature requires "Training", it belongs in the Learning module, not Physics.
-
-## 6. Pull Requests
-1.  Fork the repo.
-2.  Create a feature branch (`git checkout -b feature/my-new-sense`).
-3.  Add tests.
-4.  Submit PR.
-
-## 7. Community & Conduct
-We treat code like biology. Respect the organism.
-*   Be kind to fellow researchers.
-*   Debate the Physics, not the Person.
-
-## 8. Contributor License Agreement (CLA)
+## Contributor License Agreement (CLA)
 
 By submitting a pull request, you agree to our [Contributor License Agreement](.github/CLA.md). This ensures all contributions are properly licensed under Apache 2.0.
 
