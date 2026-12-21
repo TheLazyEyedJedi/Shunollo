@@ -1,36 +1,28 @@
-## Pull Request
+## What changed?
 
-### Description
-Brief description of changes.
+Explain the task, the affected component and the effect on existing callers.
+For a mapping or filter, specify the units, timing, range, gaps and known
+information loss. Include a synthetic example and a direct comparison.
 
-### Type of Change
-- [ ] Bug fix (non-breaking change that fixes an issue)
-- [ ] New feature (non-breaking change that adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to change)
-- [ ] Documentation update
+## Boundaries
 
-### Component Modified
-- [ ] `shunollo_core/` (Physics Engine)
-- [ ] `shunollo_runtime/` (Transport Layer)
-- [ ] `tests/`
-- [ ] `docs/`
-- [ ] `examples/`
+- [ ] Neither `shunollo_core` nor `shunollo_runtime` imports a host application.
+- [ ] The core makes no new network calls. Transport stays in the optional runtime.
+- [ ] The change introduces no use of `pickle`, `eval` or `exec`.
+- [ ] Examples and logs contain no private data or credentials.
 
-### Schism Compliance Checklist
-> **The Cardinal Rule**: Core must never import from external applications.
+## Verification
 
-- [ ] No external application imports added to `shunollo_core/`
-- [ ] No external application imports added to `shunollo_runtime/`
-- [ ] No network calls added to `shunollo_core/`
-- [ ] No `pickle`, `eval`, or `exec` usage
+Record commands, Python and package versions, results and warnings. For
+documentation changes, identify the version used to check each example.
 
-### CLA
-- [ ] I have read and agree to the [Contributor License Agreement](.github/CLA.md)
+- [ ] Tests cover the change and the existing suite passes.
+- [ ] Relevant guides and public docstrings describe the behavior and its limits.
+- [ ] Changes to stored formats explain how older readers and writers behave.
 
-### Testing
-- [ ] I have added tests that prove my fix/feature works
-- [ ] All new and existing tests pass (`pytest tests/`)
+See the [contribution guide](https://github.com/TheLazyEyedJedi/Shunollo/blob/main/CONTRIBUTING.md)
+and [testing guide](https://github.com/TheLazyEyedJedi/Shunollo/blob/main/docs/TESTING.md).
 
-### Documentation
-- [ ] I have updated relevant documentation
-- [ ] I have added docstrings with physics mappings (if applicable)
+## Contributor License Agreement
+
+- [ ] I have read and agree to the [Contributor License Agreement](https://github.com/TheLazyEyedJedi/Shunollo/blob/main/.github/CLA.md)

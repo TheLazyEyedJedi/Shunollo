@@ -1,33 +1,29 @@
 ---
 name: Bug Report
-about: Report a bug in Shunollo Core or Runtime
+about: Report a reproducible issue in the engine, runtime or documentation
 title: "[BUG] "
 labels: bug
 assignees: ''
 ---
 
-## Describe the Bug
-A clear description of what the bug is.
+## What happened?
 
-## Component
-- [ ] `shunollo_core` (Physics Engine)
-- [ ] `shunollo_runtime` (Transport Layer)
-- [ ] Documentation
-- [ ] Examples
+Describe what you expected, what you observed and which step first differed.
+Include the exact error or a small comparison of input and output.
 
-## To Reproduce
-Steps to reproduce the behavior:
-1. 
-2. 
-3. 
+## Minimal example
 
-## Expected Behavior
-What you expected to happen.
+Share a short, runnable example using synthetic values. For a time series,
+include units, sample spacing, missing observations and the expected order.
+For a format issue, name the writer, reader and any conversion between them.
+Remove personal data, credentials, local paths and private recordings.
 
 ## Environment
-- OS: [e.g., Ubuntu 22.04]
-- Python Version: [e.g., 3.11]
-- Shunollo Version: [e.g., 0.1.0]
 
-## Additional Context
-Add any other context, stack traces, or screenshots.
+- Operating system and Python version
+- Installed `shunollo` version or source commit, with any optional extras
+- Component, such as `shunollo_core`, `shunollo_runtime` or a guide
+- Any other versions needed to reproduce the issue
+
+If a problem appears in the source preview only, include the commit you
+tested and the example or guide you followed.
