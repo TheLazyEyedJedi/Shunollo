@@ -3,10 +3,33 @@
 Run from a clean checkout in a dedicated Python 3.10+ virtual environment.
 
 ```bash
+python -I -B scripts/check_distribution.py --head
 python -m pip install ".[dev]" build
 python -m pytest -q tests
 python -m build
 ```
+
+## Before committing or pushing
+
+Run `python -I -B scripts/check_distribution.py --staged` after staging
+each change. Inspect the staged diff too. Use `--head` after committing.
+These checks read Git objects directly, including documentation, examples
+and workflow files that GitHub includes in source downloads. Edits in
+the working directory cannot hide a staged file. Both checks use Git
+and the Python standard library.
+
+The checks reject nonregular files, unexpected paths, binary content,
+Git LFS pointers, common delimited hardware addresses and private key
+headers. Each public file must be UTF-8 and at most 2 MiB. The full
+snapshot is limited to 32 MiB. Review any new file type explicitly.
+Keep generated fixtures, runtime records and credentials outside Git.
+
+Each check covers one snapshot. Review **every commit** before pushing.
+CI runs after upload and cannot retract earlier commits. These patterns
+can miss personal information, encoded data and secrets. Inspect the
+content and provenance of examples before sharing them.
+
+## Verify distributions
 
 To reproduce the release gate, use Python 3.12 and the build tool versions
 in [the release workflow](../.github/workflows/publish.yml). Run these checks
@@ -24,6 +47,8 @@ In the first two commands the shell expands the file patterns.
 In PowerShell pass the individual filenames. The archive verifier compares
 the payload with the checkout, checks generated metadata and licenses, and
 rejects unapproved names, symlinks, duplicates and mismatched records.
+It also checks text in the wheel and source distribution, including
+generated metadata.
 
 For an installed-package check, install the newly built wheel by its
 exact filename in a second, empty environment. From the repository root,
