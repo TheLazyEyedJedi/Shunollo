@@ -2,10 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Union
 
 class AbstractMemory(ABC):
-    """
-    The Brain's interface for storing/retrieving memories.
-    It does NOT know about SQL, Redis, or File Systems.
-    """
+    """Storage operations supplied by a host, independent of the backend."""
     
     @abstractmethod
     def store_event(self, event: Dict[str, Any], embedding: Optional[List[float]] = None) -> str:
@@ -68,18 +65,8 @@ class AbstractMemory(ABC):
         pass
 
     @abstractmethod
-    def get_recent_cluster_feedback(self, limit: int = 60) -> List[Dict[str, Any]]:
-        """Retrieve recent reinforcement learning feedback."""
-        pass
-
-    @abstractmethod
-    def get_audit_logs(self, limit: int = 100) -> List[Dict[str, Any]]:
-        """Retrieve recent audit logs."""
-        pass
-    
-    @abstractmethod
     def log_audit(self, action: str, details: str):
-        """Write to the immutable audit log."""
+        """Pass an audit entry to the host under its own retention policy."""
         pass
 
     @abstractmethod

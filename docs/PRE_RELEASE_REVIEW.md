@@ -1,5 +1,9 @@
 # Pre-release review — 2026-09-18
 
+> Historical review. [Version 0.3.12](RELEASE_0.3.12.md) subsequently
+> shipped the scalar and neural changes. See the [current guide](../README.md)
+> for installation and current source features.
+
 Reviewed source after PR #10 (70ca9b7). This review targets neural numerical behavior, state isolation, checkpoint integrity and installed-package compatibility. It does not establish detection accuracy or complete coverage of every experimental feature.
 
 ## Additional fixes
@@ -17,6 +21,14 @@ Reviewed source after PR #10 (70ca9b7). This review targets neural numerical beh
 
 ## Release and remaining scope
 
-No version bump, tag or publication is included. The local verification wheel retains the source version 0.3.11; it is not the published wheel. Omnisthesia remains on published 0.3.11 and must be tested against the new published engine before its dependency is upgraded.
+This review preceded publication. The test build used a local 0.3.11
+version label. Its results apply only to the reviewed source.
 
-Neural inputs are expected to be normalized by the transducer. Zero replacement for non-finite observations is compatibility behavior, not evidence that missing data is benign. Finite extreme magnitudes, mutated model parameters and concurrent use of the same instance are not validated as supported workloads. Global neural factories still return shared state; use separate model instances for independent experiments. Classifier scores are not calibrated probabilities; the reservoir's anomaly field remains a placeholder and the autoencoder reports reconstruction error. Existing hue-unit differences, legacy event-routing paths and optional-feature wiring remain separate migration work documented in Omnisthesia's capability inventory. This repair makes no sound/light detection-superiority claim.
+The transducer is responsible for normalization. Replacing non-finite
+values with zero was a compatibility measure. Preserve missingness
+separately. Extreme finite magnitudes, mutated parameters and concurrent
+use of one instance were outside this review. Shared neural factories
+retain state. Use separate instances for independent experiments.
+Classifier outputs require calibration. The anomaly field was a
+placeholder, and the autoencoder reported reconstruction error. The
+review made no comparison of sound or light against a detection baseline.

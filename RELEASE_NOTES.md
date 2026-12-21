@@ -2,6 +2,10 @@
 
 ## Development source · 0.3.15.dev0
 
+- Removed duplicate abstract declarations for audit and cluster feedback
+  reads. Both retain the effective default limit of 100. Hosts control
+  retention and ordering.
+
 Unreleased. Installing 0.3.14 from PyPI does not include the following work.
 
 - [Count traces](docs/numeric-fidelity.md), [event timelines](docs/EVENT_TIMELINE.md)
