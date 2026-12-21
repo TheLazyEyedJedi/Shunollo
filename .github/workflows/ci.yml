@@ -30,6 +30,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Check the committed source before installing or building
+        run: python -I -B scripts/check_distribution.py --head
+
       - name: Install dependencies
         run: |
           python -m pip install . "pytest>=7"

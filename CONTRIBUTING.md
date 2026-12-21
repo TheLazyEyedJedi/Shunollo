@@ -24,6 +24,11 @@ python -m pytest -q tests
 Include new modules and tests by name in [MANIFEST.in](MANIFEST.in).
 Follow [the distribution checks](docs/TESTING.md) before opening a
 packaging change. Never attach captures, state files or credentials.
+Before each commit, review `git diff --cached` and run
+`python -I -B scripts/check_distribution.py --staged`. Check the
+[committed snapshot](docs/TESTING.md#before-committing-or-pushing)
+before pushing. GitHub source downloads include files outside the
+package manifest.
 
 1. Document input units, valid ranges, clock assumptions, missing values
    and the precise output. Label estimates and irreversible steps.

@@ -1,6 +1,7 @@
-"""Verify both release archives against the checkout without extracting them.
+"""Verify a Git snapshot or both release archives without extracting them.
 
-Run with Python 3.11+ and packaging installed. Build the wheel from the sdist.
+Use --staged or --head with Python 3.10+ and Git. For package verification
+use Python 3.11+ and packaging. Build the wheel from the sdist.
 The entire release directory must contain exactly those two artifacts.
 """
 
@@ -14,6 +15,7 @@ import io
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import subprocess
 import tarfile
 import zipfile
 
@@ -33,20 +35,107 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def source_files(root):
-    lines = (root / "MANIFEST.in").read_text(encoding="utf-8").splitlines()
+# The source archives on GitHub also contain files outside MANIFEST.in.
+REPOSITORY_ONLY = {
+    ".gitignore", "shunollo_runtime/pyproject.toml",
+    ".github/workflows/ci.yml", ".github/workflows/publish.yml",
+}
+GUIDE = re.compile(r"(?:(?:\.github|docs)/(?:[A-Za-z0-9_-]+/)*)?[A-Za-z0-9_-][A-Za-z0-9_.-]*\.md")
+EXAMPLE = re.compile(r"examples/[A-Za-z0-9_]+\.py")
+HARDWARE_ADDRESS = re.compile(
+    rb"(?i)(?<![a-z0-9])(?:(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|"
+    rb"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4})(?![a-z0-9])"
+)
+PRIVATE_KEY = re.compile(rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")
+MAX_FILE = 2**21
+
+
+def check_text(data):
+    """All current public files are text. Never print the matching content."""
+    require(len(data) <= MAX_FILE, "Oversize public file")
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError("Non-UTF-8 public file") from None
+    require(not re.search(rb"[\x00-\x08\x0b\x0e-\x1f\x7f]", data), "Binary or control data")
+    require(not data.startswith(b"version https://git-lfs.github.com/spec/"), "LFS pointer")
+    require(not HARDWARE_ADDRESS.search(data), "Possible hardware address")
+    require(not PRIVATE_KEY.search(data), "Possible private key")
+
+
+def check_snapshot(files):
+    """Validate the indexed or committed manifest and the matching Git blobs."""
+    require("MANIFEST.in" in files, "Missing manifest")
+    require(len({p.casefold() for p in files}) == len(files), "Case collision")
+    for name, data in files.items():
+        check_text(name.encode())
+        check_text(data)
+    selected = manifest_paths(files["MANIFEST.in"].decode("utf-8").splitlines())
+    require(selected <= files.keys(), "Manifest refers to missing files")
+    for name in files.keys() - selected:
+        require(name in REPOSITORY_ONLY or GUIDE.fullmatch(name) or EXAMPLE.fullmatch(name),
+                "Unapproved file outside the source manifest")
+
+
+def git_snapshot(root, *, staged):
+    """Read exact object bytes, independent of checkout filters and local edits."""
+    def git(*args, data=None):
+        return subprocess.run(
+            ["git", "--no-replace-objects", *args], cwd=root, check=True,
+            input=data, stdout=subprocess.PIPE,
+        ).stdout
+
+    listing = git("ls-files", "--stage", "-z") if staged else git("ls-tree", "-rz", "HEAD")
+    entries = {}
+    for entry in listing.rstrip(b"\0").split(b"\0"):
+        header, raw_name = entry.split(b"\t", 1)
+        mode, middle, last = header.split()
+        require(mode in (b"100644", b"100755"), "Expected a regular file")
+        require(last == b"0" if staged else middle == b"blob", "Unmerged or non-file entry")
+        name = raw_name.decode("utf-8")
+        require(name not in entries, "Duplicate source path")
+        entries[name] = middle if staged else last
+
+    # Check sizes before buffering the batch, including repeated blobs.
+    query = b"".join(oid + b"\n" for oid in entries.values())
+    sizes = git("cat-file", "--batch-check", data=query).splitlines()
+    total = 0
+    for oid, header in zip(entries.values(), sizes, strict=True):
+        found, kind, size = header.split()
+        require((found, kind) == (oid, b"blob") and 0 <= int(size) <= MAX_FILE,
+                "Invalid or oversized Git blob")
+        total += int(size)
+    require(total <= 32 * 2**20, "Review source size before increasing the limit")
+    batch = io.BytesIO(git("cat-file", "--batch", data=query))
+    files = {}
+    for name, header in zip(entries, sizes, strict=True):
+        require(batch.readline() == header + b"\n", "Inconsistent object header")
+        files[name] = batch.read(int(header.split()[-1]))
+        require(batch.read(1) == b"\n", "Incomplete object")
+    require(not batch.read(1), "Unexpected trailing object")
+    return files
+
+
+def manifest_paths(lines):
     rules = [s for s in lines if s and not s.startswith("#")]
     require(rules[:1] == ["global-exclude *"], "The manifest must start empty")
     paths = set()
     for rule in rules[1:]:
         path = rule.removeprefix("include ")
-        allowed = re.fullmatch(r"(?:shunollo_core|shunollo_runtime|tests|scripts)/(?:\w+/)*\w+\.py", path)
-        require(path != rule and (allowed or path in ROOT_FILES | RESOURCES), f"Unapproved rule {rule}")
-        require(path not in paths, f"Duplicate source {path}")
-        source = root / path
-        require(source.is_file() and source.resolve() == source.absolute(), f"Bad source {path}")
+        allowed = re.fullmatch(r"(?:shunollo_core|shunollo_runtime|tests|scripts)/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.py", path)
+        require(path != rule and (allowed or path in ROOT_FILES | RESOURCES), "Unapproved manifest rule")
+        require("data" not in path.casefold().split("/"), "Runtime data directory")
+        require(path not in paths, "Duplicate source")
         paths.add(path)
     require(ROOT_FILES | RESOURCES <= paths, "Missing license, metadata or configuration")
+    return paths
+
+
+def source_files(root):
+    paths = manifest_paths((root / "MANIFEST.in").read_text(encoding="utf-8").splitlines())
+    for path in paths:
+        source = root / path
+        require(source.is_file() and source.resolve() == source.absolute(), f"Bad source {path}")
     return paths
 
 
@@ -70,8 +159,9 @@ def wheel_files(path, allowed):
                     f"Unexpected zip metadata {name}")
             mode = stat.S_IFMT(entry.external_attr >> 16)
             require(mode in (0, stat.S_IFREG) and not entry.is_dir(), f"Non-file {name}")
-            require(entry.file_size <= 2**21, f"Oversize member {name}")
+            require(entry.file_size <= MAX_FILE, f"Oversize member {name}")
             output[name] = archive.read(entry)
+            check_text(output[name])
     require(output.keys() == allowed, f"Missing wheel files {sorted(allowed - output.keys())}")
     return output
 
@@ -87,8 +177,10 @@ def sdist_files(path, prefix, allowed):
             require(entry.pax_headers.keys() <= {"mtime", "atime", "ctime"}, f"Unexpected headers {name}")
             if entry.isdir():
                 continue
-            require(entry.isfile() and 0 <= entry.size <= 2**21, f"Non-file or oversize {name}")
-            output[name.removeprefix(prefix + "/")] = archive.extractfile(entry).read()
+            require(entry.isfile() and 0 <= entry.size <= MAX_FILE, f"Non-file or oversize {name}")
+            data = archive.extractfile(entry).read()
+            check_text(data)
+            output[name.removeprefix(prefix + "/")] = data
     require(output.keys() == allowed, f"Missing sdist files {sorted(allowed - output.keys())}")
     return output
 
@@ -182,7 +274,17 @@ def verify(dist, tag=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dist", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("dist", nargs="?", type=Path)
+    mode.add_argument("--staged", action="store_true", help="Check the index before committing")
+    mode.add_argument("--head", action="store_true", help="Check the current commit")
     parser.add_argument("--tag")
     args = parser.parse_args()
-    verify(args.dist, args.tag)
+    if args.dist is not None:
+        verify(args.dist, args.tag)
+    elif args.tag is not None:
+        parser.error("--tag requires a distribution directory")
+    else:
+        snapshot = git_snapshot(ROOT, staged=args.staged)
+        check_snapshot(snapshot)
+        print(f"Validated {len(snapshot)} Git files")
