@@ -1,31 +1,26 @@
 ---
 name: Feature Request
-about: Suggest a new feature for Shunollo
+about: Suggest a change to a signal mapping, filter, runtime or guide
 title: "[FEATURE] "
 labels: enhancement
 assignees: ''
 ---
 
-## Problem Statement
-Describe the problem this feature would solve.
+## What question should this help answer?
 
-## Proposed Solution
-Describe your proposed solution or feature.
+Describe the task and the current limitation. Use a short synthetic
+example with expected output.
 
-## Physics Mapping (if applicable)
-If this involves a new sensory modality, describe the biological/physical mapping:
-- **Biological Sense**: [e.g., Proprioception]
-- **Data Source**: [e.g., CPU Load]
-- **Mathematical Formula**: [e.g., σ = log(load)]
+## Proposed change
 
-## Alternatives Considered
-What alternatives have you considered?
+Identify the affected component. For a new mapping, describe its inputs,
+units, valid range, timing, treatment of gaps and output. Explain what the
+user can recover and what information is lost.
 
-## Component
-- [ ] `shunollo_core` (Physics Engine)
-- [ ] `shunollo_runtime` (Transport Layer)
-- [ ] Documentation
-- [ ] Examples
+## How would we check it?
 
-## Additional Context
-Any other context, diagrams, or references.
+Name a simple alternative and a case where the new behavior should make a
+measurable difference. Include one input that should fail or stay unknown.
+Describe any effect on existing callers, saved records or dependencies.
+
+Keep private data and credentials out of public issues.
