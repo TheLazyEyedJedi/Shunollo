@@ -1,7 +1,7 @@
-# Numeric fidelity in the development source
+# Numeric fidelity in Shunollo 0.4.0
 
-These features are part of the unreleased preview. For the published
-package see the [0.3.14 contract](RELEASE_0.3.14.md).
+See the [migration notes](RELEASE_0.4.0.md) for input and token changes
+since [0.3.14](RELEASE_0.3.14.md).
 
 ## Normalization and symbolic measurement tests
 

@@ -1,7 +1,7 @@
 # Reading a scalar stream
 
 [0.3.12](RELEASE_0.3.12.md) introduced the working `scalar-v2` mapping.
-The following example works with [0.3.14](RELEASE_0.3.14.md). It records
+The following example works with [0.4.0](RELEASE_0.4.0.md). It records
 two values two seconds apart. The resulting 0.5 Hz describes the sampling
 rate. Two readings give no evidence of an oscillation.
 

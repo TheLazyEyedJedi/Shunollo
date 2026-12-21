@@ -1,22 +1,57 @@
-"""Run with an isolated installed-wheel Python (-I), outside source imports."""
+"""Check a fresh wheel install with python -I -B, outside source imports."""
 
-import tempfile
+import argparse
+from importlib import import_module, metadata
+import os
 from pathlib import Path
+import sys
+import tempfile
 
-import shunollo_runtime
-from shunollo_core.models import ShunolloSignal
-from shunollo_runtime.audit import SQLiteAuditMiddleware
+
+def check_imports():
+    dist = metadata.distribution("shunollo")
+    source = Path(__file__).resolve().parents[1]
+    modules = 0
+    previous = Path.cwd()
+    with tempfile.TemporaryDirectory() as directory:
+        try:
+            os.chdir(directory)
+            for file in sorted(dist.files, key=str):
+                if file.parts[0] not in {"shunollo_core", "shunollo_runtime"}:
+                    continue
+                if file.suffix != ".py":
+                    continue
+                name = ".".join(file.with_suffix("").parts).removesuffix(".__init__")
+                module = import_module(name)
+                path = Path(module.__file__).resolve()
+                assert path == Path(dist.locate_file(file)).resolve(), name
+                assert source not in path.parents or Path(sys.prefix).resolve() in path.parents, name
+                modules += 1
+            assert modules and not list(Path(directory).iterdir())
+        finally:
+            os.chdir(previous)
+    print(f"Imported {modules} modules from shunollo {dist.version}")
 
 
 def main():
-    source_root = Path(__file__).resolve().parents[1]
-    installed_path = Path(shunollo_runtime.__file__).resolve()
-    assert source_root not in installed_path.parents, installed_path
-    import shunollo_core
+    if not sys.flags.isolated or not __debug__:
+        raise SystemExit("Use -I with assertions enabled")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runtime", action="store_true", help="Require the optional Redis driver")
+    args = parser.parse_args()
+    check_imports()
+    if args.runtime:
+        import redis
+        from shunollo_runtime.thalamus import RedisThalamus
+        assert callable(redis.Redis) and callable(RedisThalamus)
+    from shunollo_core.models import ShunolloSignal
+    from shunollo_runtime.audit import SQLiteAuditMiddleware
+    from shunollo_core.perception.count_trace import CountTrace
+    trace = CountTrace(period_ns=10**9, samples=(0, 7, None, 7))
+    assert CountTrace.decode(trace.encode()) == trace
+    assert trace.summary()["positive_peak_offsets_ns"] == ["1000000000", "3000000000"]
     from shunollo_core.perception.count_image import encode_counts, decode_counts
     assert decode_counts(encode_counts([0, 1, 256, 65535]), expected_bins=4) == [0, 1, 256, 65535]
-    forbidden = {'.pcap', '.pcapng', '.cap', '.sqlite', '.sqlite3', '.db'}
-    assert not [p for p in Path(shunollo_core.__file__).parent.rglob('*') if p.suffix in forbidden]
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "audit.sqlite"
         with SQLiteAuditMiddleware(path) as audit:

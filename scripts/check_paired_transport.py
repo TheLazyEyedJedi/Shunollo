@@ -1,6 +1,6 @@
 """Compare four JSON representations after a JavaScript parse/stringify cycle.
 
-Run against an installed development wheel with Python and Node.js.
+Run against an installed Shunollo wheel with Python and Node.js.
 The boundary grid is deliberately adversarial, not a sample of real signals.
 """
 import json

@@ -37,10 +37,16 @@ class NervousSystemEngine:
         self.broca = BrocasArea(enable_tts=False) # Config driven normally
         self.hippocampus = Hippocampus()
         
-        # Start Worker
-        self._thread = threading.Thread(target=self._worker_loop, daemon=True, name="NervousSystemWorker")
-        self._thread.start()
-        print("[System] [NervousSystem] Online (Async Mode)")
+        self._start_lock = threading.Lock()
+        self._thread = None
+
+    def _ensure_worker(self):
+        """Start one worker only when the host first submits work."""
+        with self._start_lock:
+            if self._thread is None:
+                worker = threading.Thread(target=self._worker_loop, daemon=True, name="NervousSystemWorker")
+                worker.start()
+                self._thread = worker
 
     def dispatch(self, correlation_id: str, sensory_data: Dict[str, Any]):
         """
@@ -51,6 +57,7 @@ class NervousSystemEngine:
             "id": correlation_id,
             "data": sensory_data
         }
+        self._ensure_worker()
         self._queue.put(payload)
 
     def publish_event(self, signal: ShunolloSignal, priority: int = 1):
@@ -68,6 +75,7 @@ class NervousSystemEngine:
             return
 
         # 1. Enqueue for Cortical Processing
+        self._ensure_worker()
         try:
             self._queue.put(signal, block=False)
         except Exception:

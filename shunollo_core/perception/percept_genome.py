@@ -6,7 +6,7 @@ In‑memory adaptive weight table mapping ``(agent, codon) -> weight``.
 * Weights default to **1.0**.
 * ``update_weights()`` applies exponential moving‑average learning.
 * ``decay_all()`` globally decays every stored weight.
-* Optional ``flush_to_disk() / load_from_disk()`` helpers write a small JSON
+* Optional ``flush_to_disk(path=...) / load_from_disk(path=...)`` helpers write a small JSON
   snapshot so that learned weights survive restarts.
 """  # noqa: E501
 
@@ -53,7 +53,7 @@ def update_weights(agent: str, codons: List[str], reward: float, *, memory=None)
 
 
 def get_weight(agent: str, codon: str, *, memory=None) -> float:
-    """Return in‑memory weight or fall back to codon_memory disk value."""
+    """Read from an explicit adapter or use the current in-memory table."""
     if memory is not None:
         return memory.get_codon_weights(agent).get(codon, 1.0)
     if codon in _weights.get(agent, {}):
@@ -65,13 +65,30 @@ def decay_all() -> None:
         for codon, w in mem.items():
             mem[codon] = max(_MIN_W, w * _DECAY)
 
-# ---- optional lightweight persistence -------------------------------- #
-_SNAPSHOT = Path(__file__).with_suffix(".weights.json")
 
-def flush_to_disk() -> None:
-    _SNAPSHOT.write_text(json.dumps(_weights, indent=2))
+def _validated(snapshot):
+    if not isinstance(snapshot, dict):
+        raise ValueError("Expected a mapping of agents to weights")
+    for agent, weights in snapshot.items():
+        if not isinstance(agent, str) or not agent or not isinstance(weights, dict):
+            raise ValueError("Expected a named agent and a mapping of weights")
+        for name, value in weights.items():
+            if (not isinstance(name, str) or not name or type(value) not in (int, float)
+                    or not _MIN_W <= value <= _MAX_W):
+                raise ValueError("Expected a named codon and a finite weight from 0 to 5")
+    return snapshot
 
-def load_from_disk() -> None:
-    if _SNAPSHOT.exists():
+
+def flush_to_disk(*, path: str | Path) -> None:
+    """Write a snapshot to a host-selected path. The host serializes access."""
+    contents = json.dumps(_validated(_weights), indent=2, allow_nan=False)
+    Path(path).write_text(contents, encoding="utf-8")
+
+
+def load_from_disk(*, path: str | Path) -> None:
+    """Replace weights only after the entire snapshot has been validated."""
+    source = Path(path)
+    if source.exists():
+        replacement = _validated(json.loads(source.read_text(encoding="utf-8")))
         _weights.clear()
-        _weights.update(json.loads(_SNAPSHOT.read_text()))
+        _weights.update(replacement)

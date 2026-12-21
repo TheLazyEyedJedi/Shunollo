@@ -1,40 +1,78 @@
-name: Publish to PyPI
+name: Release package
 
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build both archives from the tagged or proposed source
+        run: |
+          python -m pip install build==1.6.1 packaging==26.4 setuptools==84.2.1 wheel==0.48.0 twine==7.0.0 check-wheel-contents==0.6.3
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python -I -m build --no-isolation
+          python -I -m twine check --strict dist/*
+          check-wheel-contents --toplevel shunollo_core,shunollo_runtime dist/*.whl
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            python -I scripts/check_distribution.py dist --tag "$GITHUB_REF_NAME"
+          else
+            python -I scripts/check_distribution.py dist
+          fi
+
+      - name: Test the wheel in isolation with and without the runtime extra
+        run: |
+          python -m venv "$RUNNER_TEMP/installed"
+          py="$RUNNER_TEMP/installed/bin/python"
+          wheel=(dist/*.whl)
+          "$py" -I -m pip install "${wheel[0]}"
+          "$py" -I -m pip check
+          "$py" -I -B scripts/check_installed_runtime.py
+          "$py" -I -m pip install "${wheel[0]}[runtime]"
+          "$py" -I -m pip check
+          "$py" -I -B scripts/check_installed_runtime.py --runtime
+          "$py" -I -B scripts/check_paired_transport.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: validated-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
+    if: >-
+      github.repository == 'TheLazyEyedJedi/Shunollo' &&
+      github.event_name == 'release' && github.ref_type == 'tag' &&
+      !github.event.release.prerelease && !github.event.release.draft
+    needs: build
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      id-token: write  # For trusted publishing
-
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          python-version: "3.11"
-
-      - name: Install build tools
-        run: |
-          python -m pip install --upgrade pip
-          pip install build twine
-
-      - name: Build package
-        run: python -m build
-
-      - name: Verify release tag and distribution
-        run: |
-          python -c 'import os,tomllib; v=tomllib.load(open("pyproject.toml","rb"))["project"]["version"]; assert os.environ["GITHUB_REF_NAME"] == "v" + v, "Release tag must match package version"'
-          python -m twine check dist/*
-          python -m venv "${RUNNER_TEMP}/release-wheel-check"
-          "${RUNNER_TEMP}/release-wheel-check/bin/python" -m pip install dist/*.whl
-          "${RUNNER_TEMP}/release-wheel-check/bin/python" -I scripts/check_installed_runtime.py
-
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        # Uses trusted publishing - configure at pypi.org
+          name: validated-distributions
+          path: dist/
+      - name: Publish the validated files with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true

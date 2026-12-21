@@ -1,27 +1,26 @@
-"""prompt_builder – mix-in that injects an adaptive prompt based on weight."""
+"""Construct role text from a caller-supplied weight, without model or file access."""
 
-from pathlib import Path
-import json
-from shunollo_core.agents.base_hat_agent import _load_weight
+import math
+from numbers import Real
 
-_MANIFEST = json.loads(
-    (Path(__file__).resolve().parents[2] / "agent_manifest.json").read_text()
-)
+from shunollo_core.memory.base import AbstractMemory
 
 
 class PromptBuilder:
-    """Provides _build_prompt() for Hat agents."""
+    """Mixin for hosts with an explicit role and weight provider."""
 
-    def _build_prompt(self) -> str:
-        role_key = self.role.lower()
-        base = _MANIFEST.get(role_key, {}).get(
-            "base_prompt",
-            f"{role_key.title()}-Hat system guardian."
-        )
-        w = _load_weight(role_key)
-        tone = (
-            "high-confidence" if w > 0.75
-            else "cautious" if w < 0.4
-            else "balanced"
-        )
-        return f"{base} [tone:{tone}] (weight={w:.2f})"
+    def _build_prompt(self, *, memory: AbstractMemory, base_prompt: str | None = None) -> str:
+        """Select a tone for display. A weight is not a probability."""
+        role = getattr(self, "role", None)
+        if not isinstance(role, str) or not role.strip():
+            raise ValueError("A named role is required")
+        key = role.strip().lower()
+        if base_prompt is None:
+            base_prompt = f"Role: {key}."
+        if not isinstance(base_prompt, str) or not base_prompt.strip():
+            raise ValueError("A nonempty prompt is required")
+        weight = memory.get_weight(key)
+        if isinstance(weight, bool) or not isinstance(weight, Real) or not math.isfinite(weight):
+            raise ValueError("The host must provide a finite weight")
+        tone = "high-confidence" if weight > 0.75 else "cautious" if weight < 0.4 else "balanced"
+        return f"{base_prompt} [tone:{tone}] (weight={weight:.2f})"

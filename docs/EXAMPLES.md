@@ -1,6 +1,8 @@
 # Worked examples
 
-## Published package · 0.3.14
+These examples use [Shunollo 0.4.0](RELEASE_0.4.0.md).
+
+## Small count images
 
 A one-row PNG can carry small count series without changing their
 integers. Here the source explicitly observed all five intervals.
@@ -16,7 +18,7 @@ assert decode_counts(image, expected_bins=5) == readings
 Retain the original bytes. An image editor may change bit depth or size.
 Keep start time and measurement units separately.
 
-## Development source · time resolution
+## Time resolution
 
 The two sources below have the same counts if you aggregate ticks 0–9
 and 10–19. They have different event instants.
@@ -32,7 +34,7 @@ assert [sum(t // 10 == i for t in a.offsets) for i in range(2)] == [2, 1]
 assert [sum(t // 10 == i for t in b.offsets) for i in range(2)] == [2, 1]
 ```
 
-## Development source · two channels
+## Two channels
 
 ```python
 from shunollo_core.perception.paired_timeline import PairedTimeline

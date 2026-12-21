@@ -1,6 +1,6 @@
 # Contributing to Shunollo
 
-Start with [the current release and development preview](README.md) and
+Start with [the installation and migration guide](README.md) and
 [the roadmap](ROADMAP.md). Generic transformations belong in
 `shunollo_core`. Keep network calls, host data, application-specific
 decisions and credentials out of the library. Runtime transport belongs
@@ -20,6 +20,10 @@ python -m pytest -q tests
 ```
 
 ## Describe and test the change
+
+Include new modules and tests by name in [MANIFEST.in](MANIFEST.in).
+Follow [the distribution checks](docs/TESTING.md) before opening a
+packaging change. Never attach captures, state files or credentials.
 
 1. Document input units, valid ranges, clock assumptions, missing values
    and the precise output. Label estimates and irreversible steps.

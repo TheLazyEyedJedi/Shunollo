@@ -3,22 +3,22 @@
 Updated 21 December 2026. This roadmap describes evidence needed for a
 decision. There is no scheduled production-readiness milestone.
 
-## Available today
+## Shunollo 0.4.0
 
-The [published 0.3.14 package](https://pypi.org/project/shunollo/0.3.14/)
-includes the bounded count image, explicit memory contracts and
-symbolic-mapping repairs. See the [release notes](RELEASE_NOTES.md).
+The [0.4.0 API](docs/RELEASE_0.4.0.md) preserves time and gaps across
+three kinds of series. It also gives hosts explicit storage paths and
+a choice of portable or native encodings. See the [release notes](RELEASE_NOTES.md).
 The library and runtime have separate import namespaces in one distribution.
 
-## Under evaluation in source
+## Open validation questions
 
-| Area | What now works in the preview | Next check |
+| Area | What the library provides | Next check |
 | --- | --- | --- |
 | Time | Fixed counts, ordered pairs, event ticks and explicit gaps | Exercise interrupted streams and independent clock sources with known offsets. |
 | Precision | Exact integer traits, finite input checks and portable paired JSON | Confirm compatibility with downstream readers, including mixed-version inputs. |
 | Perception | Calibrated display coordinates and quantization bounds | Compare against ordinary plots and direct values in a blinded task with equal information. |
 | State | Optional elapsed-time filtering and trailing trend estimates | Verify endpoints across cadences and report missed or shifted short peaks. |
-| Packaging | Separate development version and installed-wheel checks | Repeat in clean supported environments and document any migration before tagging. |
+| Packaging | Explicit source list and installed-wheel checks | Recheck published files against the tagged source and isolate consumer upgrades. |
 
 ## What would change the decision?
 
