@@ -1,10 +1,15 @@
 """Reference experiments for sampling and reconstruction boundaries."""
 from decimal import Decimal, localcontext
+from itertools import product
+import json
 import math
+from statistics import pstdev
 import sys
 
 import pytest
 
+from shunollo_core.domain_adapter import normalize_value
+from shunollo_core.perception.generic_transducer import ScalarTransducer
 from shunollo_core.physics.mechanics import VestibularDynamics
 from shunollo_core.perception.count_image import decode_counts, encode_counts
 
@@ -55,3 +60,58 @@ def test_every_unsigned_count_roundtrips_in_order():
         raw = encode_counts(counts)
         assert raw[24:26] == bytes([16, 0])  # PNG grayscale, 16 bits
         assert decode_counts(raw, expected_bins=len(counts)) == counts
+
+
+def _scalar_trace(samples, times):
+    stream = ScalarTransducer("reference", window_size=3, value_scale=1, flux_scale=1)
+    clipped = [max(-1, min(1, x)) for x in samples]
+    outputs = []
+    for i, (value, time) in enumerate(zip(samples, times, strict=True)):
+        signal = stream.ingest(value, timestamp=time)
+        meta = signal.metadata
+        assert (meta["raw_value"], signal.timestamp.timestamp()) == (value, time)
+        assert meta["normalization"]["clipped_samples"] == sum(
+            abs(x) > 1 for x in samples[: i + 1]
+        )
+        rms = math.sqrt(math.fsum(x * x for x in clipped[: i + 1]) / (i + 1))
+        assert signal.energy == pytest.approx(rms, abs=1e-12)
+        if i:
+            assert signal.frequency == pytest.approx(i / (time - times[0]))
+            rate = abs(clipped[i] - clipped[i - 1]) / (time - times[i - 1])
+            assert meta["physics"]["absolute_derivative"] == pytest.approx(rate)
+        outputs.append((meta["sound"], meta["light"]))
+    intervals = [b - a for a, b in zip(times, times[1:])]
+    assert meta["physics"]["jitter_seconds"] == pytest.approx(pstdev(intervals))
+    return outputs
+
+
+def test_scalar_parameters_lose_sign_and_clipped_magnitude():
+    # Compare parameters only. No inference about rendering or perception.
+    traces = {}
+    for samples in product((-2, -1, -0.5, 0, 0.5, 1, 2), repeat=3):
+        regular = _scalar_trace(samples, (0, 0.125, 0.25))
+        irregular = _scalar_trace(samples, (0, 0.0625, 0.25))
+        assert regular[-1] != irregular[-1], samples
+        traces[samples] = json.dumps(regular, sort_keys=True, allow_nan=False)
+
+    assert traces[(-1, -1, -1)] == traces[(1, 1, 1)]
+    assert traces[(1, 1, 1)] != traces[(0, 0, 0)]
+    for samples, trace in traces.items():
+        bounded = tuple(max(-1, min(1, x)) for x in samples)
+        assert trace == traces[bounded], samples
+
+
+@pytest.mark.parametrize(
+    "scheme,inverse",
+    [
+        ("unipolar", lambda y: 1 + 99 * y),
+        ("bipolar", lambda y: 50.5 + 49.5 * y),
+        ("log", lambda y: 100**y),
+        ("unbounded", lambda y: 50.5 + 24.75 * math.atanh(2 * y - 1)),
+    ],
+)
+def test_normalization_inverse_on_positive_interval(scheme, inverse):
+    values = [1 + 99 * i / 1000 for i in range(1001)]
+    mapped = [normalize_value(x, 1, 100, scheme) for x in values]
+    assert all(a < b for a, b in zip(mapped, mapped[1:]))
+    assert [inverse(y) for y in mapped] == pytest.approx(values, abs=1e-10)
