@@ -1,5 +1,15 @@
 # Shunollo release notes
 
+## Unreleased
+
+- Corrected SPADE Hermite–Gaussian normalization. For the same input,
+  multiply 0.4.0 coefficients by π^(−1/8) and coefficient energies by
+  π^(−1/4). Projecting and reconstructing together scales the previous
+  waveform by π^(−1/4). Convert stored coefficients before using the
+  corrected basis and review absolute thresholds. Ratios and energy
+  fractions cancel the common scale apart from rounding and near-zero
+  guards. The finite interval [−4, 4] still truncates higher modes.
+
 ## [0.4.0](docs/RELEASE_0.4.0.md) · timing, precision and explicit storage
 
 - Removed duplicate abstract declarations for audit and cluster feedback

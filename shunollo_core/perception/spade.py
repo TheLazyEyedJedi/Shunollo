@@ -10,7 +10,8 @@ Mathematical Foundation:
     Sub-Rayleigh offset: δ ≈ c_1 / (c_0 · √E) where E = signal energy
 
 Limitations:
-    - Integration truncated to [-4, 4], reduces orthonormality for n > 5
+    - Modes have unit norm on the real line. Integration on [-4, 4]
+      omits tails, especially for higher modes.
     - Numerical issues for n > 20 despite log-domain normalization
     - Signal separation assumes orthogonal mode occupancy
 
@@ -22,6 +23,7 @@ import numpy as np
 from typing import Tuple, List, Dict, Optional
 import warnings
 import scipy.special
+from scipy.integrate import trapezoid
 
 __all__ = [
     'SPADEAnalyzer',
@@ -93,10 +95,9 @@ class SPADEAnalyzer:
         if n > MAX_SAFE_MODE:
             warnings.warn(f"Mode {n} > {MAX_SAFE_MODE}, numerical issues possible")
         
+        # The squared norm of H_n(t) exp(-t²/2) is 2^n n! sqrt(pi).
         log_norm = -0.5 * (
-            n * np.log(2) + 
-            scipy.special.gammaln(n + 1) +
-            0.25 * np.log(np.pi)
+            n * np.log(2) + scipy.special.gammaln(n + 1) + 0.5 * np.log(np.pi)
         )
         norm = np.exp(log_norm)
         
@@ -120,7 +121,7 @@ class SPADEAnalyzer:
             mode_i = self.hermite_gaussian_mode(i, t)
             for j in range(i, self.max_modes):
                 mode_j = self.hermite_gaussian_mode(j, t)
-                inner = np.trapezoid(mode_i * mode_j, t)
+                inner = trapezoid(mode_i * mode_j, t)
                 
                 if i == j:
                     max_diagonal_error = max(max_diagonal_error, abs(inner - 1.0))
@@ -163,7 +164,7 @@ class SPADEAnalyzer:
         coefficients = np.zeros(self.max_modes)
         for n in range(self.max_modes):
             mode = self.hermite_gaussian_mode(n, t)
-            coefficients[n] = np.trapezoid(signal_proc * mode, t)
+            coefficients[n] = trapezoid(signal_proc * mode, t)
         
         return coefficients
     
