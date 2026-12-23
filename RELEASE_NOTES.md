@@ -1,5 +1,19 @@
 # Shunollo release notes
 
+## 0.4.1 · SPADE normalization
+
+- Corrected SPADE Hermite–Gaussian normalization. For the same input,
+  multiply 0.4.0 coefficients by π^(−1/8) and coefficient energies by
+  π^(−1/4). Projecting and reconstructing together scales the previous
+  waveform by π^(−1/4). Convert stored coefficients before using the
+  corrected basis and review absolute thresholds. The finite interval
+  [−4, 4] still truncates higher modes.
+- The common factor cancels in energy fractions and mode ratios up to
+  rounding. The absolute cutoff for the mode-zero coefficient remains
+  unchanged. A smaller coefficient can now fall below it. The spectrum
+  reports a zero ratio when `abs(c0) <= 1e-10`, while `detect_shadow_signal`
+  returns `(False, 0.0, 0.0)` when `abs(c0) < 1e-10`.
+
 ## [0.4.0](docs/RELEASE_0.4.0.md) · timing, precision and explicit storage
 
 - Removed duplicate abstract declarations for audit and cluster feedback

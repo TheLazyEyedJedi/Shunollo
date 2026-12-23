@@ -1,4 +1,6 @@
 """Tests for spade module (Hermite-Gaussian mode decomposition)."""
+import math
+
 import pytest
 import numpy as np
 from shunollo_core.perception.spade import (
@@ -55,13 +57,20 @@ class TestHermiteGaussianMode:
     
     def test_mode_normalization(self):
         analyzer = SPADEAnalyzer()
-        t = np.linspace(-8, 8, 2000)  # Extended bounds for better accuracy
-        
-        for n in range(3):
-            mode = analyzer.hermite_gaussian_mode(n, t)
-            norm = np.trapezoid(mode ** 2, t)
-            # Note: Truncated integration affects normalization
-            assert norm == pytest.approx(1.0, rel=0.5)
+        # At ±8 the tails of the first six modes are negligible.
+        t = np.linspace(-8, 8, 4097)
+        modes = np.array([
+            analyzer.hermite_gaussian_mode(n, t) for n in range(analyzer.max_modes)
+        ])
+        gram = (modes @ modes.T) * (t[1] - t[0])
+        np.testing.assert_allclose(gram, np.eye(6), atol=1e-12, rtol=0)
+
+    def test_finite_interval_retains_tail_loss(self):
+        analyzer = SPADEAnalyzer(max_modes=1)
+        result = analyzer.verify_orthonormality(n_samples=4097)
+        # Integral of exp(-t²)/sqrt(pi) outside [-4, 4].
+        assert result["max_diagonal_error"] == pytest.approx(math.erfc(4), abs=1e-12)
+        assert not SPADEAnalyzer(max_modes=10).verify_orthonormality()["orthonormal"]
     
     def test_mode_out_of_range_raises(self):
         analyzer = SPADEAnalyzer(max_modes=5)
@@ -86,10 +95,9 @@ class TestVerifyOrthonormality:
         analyzer = SPADEAnalyzer(max_modes=4)
         result = analyzer.verify_orthonormality(n_samples=4000)
         
-        # Relaxed tolerance due to finite integration bounds
-        assert result["max_off_diagonal"] < 0.1
-        assert result["max_diagonal_error"] < 0.5  # Integration truncation affects normalization
-        assert "orthonormal" in result
+        assert result["max_off_diagonal"] < 1e-5
+        assert result["max_diagonal_error"] < 1e-4
+        assert result["orthonormal"]
 
 
 class TestProjectToModes:
@@ -169,12 +177,42 @@ class TestReconstructFromModes:
         coeffs = analyzer.project_to_modes(original, preserve_amplitude=True)
         reconstructed = analyzer.reconstruct_from_modes(coeffs, n_samples=256)
         
-        correlation = np.corrcoef(original, reconstructed)[0, 1]
-        assert correlation > 0.9
+        relative_error = np.linalg.norm(original - reconstructed) / np.linalg.norm(original)
+        assert relative_error < 1e-4
 
 
 class TestAnalyzeModeSpectrum:
     """Test mode spectrum analysis."""
+
+    @pytest.mark.parametrize("weight", [0.02, -0.25])
+    def test_two_mode_scale_and_ratio(self, weight):
+        # Closed forms independent of the implementation's polynomial evaluator.
+        t = np.linspace(-4, 4, 4097)
+        g = math.pi ** (-0.25) * np.exp(-t**2 / 2)
+        h = math.sqrt(2) * t * g
+        signal = g + weight * h
+        analyzer = SPADEAnalyzer(max_modes=2)
+        spectrum = analyzer.analyze_mode_spectrum(signal)
+
+        # Cross term vanishes by parity. Integrate h² by parts on [-4, 4].
+        c0 = math.erf(4)
+        c1 = weight * (c0 - 8 * math.exp(-16) / math.sqrt(math.pi))
+        expected = np.array([c0, c1])
+        np.testing.assert_allclose(spectrum["coefficients"], expected, atol=1e-10, rtol=0)
+        np.testing.assert_allclose(
+            analyzer.project_to_modes(signal),
+            expected / (np.linalg.norm(signal) + 1e-10),
+            atol=1e-10, rtol=0,
+        )
+        assert spectrum["total_energy"] == pytest.approx(c0**2 + c1**2, abs=1e-10)
+        ratio = abs(c1 / c0)
+        assert spectrum["c1_c0_ratio"] == pytest.approx(ratio, abs=1e-10)
+        detected, offset, confidence = analyzer.detect_shadow_signal(signal)
+        assert detected == (ratio > 0.05)
+        assert offset == pytest.approx(ratio / np.linalg.norm(signal))
+        assert confidence == pytest.approx(min(1, ratio / 0.05))
+        reconstructed = analyzer.reconstruct_from_modes(expected, len(t))
+        np.testing.assert_allclose(reconstructed, c0 * g + c1 * h, atol=1e-12, rtol=0)
     
     def test_output_structure(self):
         analyzer = SPADEAnalyzer()

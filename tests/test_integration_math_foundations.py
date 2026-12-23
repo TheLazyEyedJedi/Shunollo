@@ -166,11 +166,10 @@ class TestSPADEIntegration:
         spectrum = analyzer.analyze_mode_spectrum(mode0_signal)
         assert spectrum["dominant_mode"] == 0
         
-        # Asymmetric signal should have mode 1 content
-        asymmetric = np.exp(-t**2 / 2) * t
-        detected, delta, confidence = analyzer.detect_shadow_signal(asymmetric)
-        # The delta should be non-zero for asymmetric signals
-        assert delta != 0 or isinstance(detected, (bool, np.bool_))
+        # An odd signal has no mode-zero component to divide by.
+        odd = mode0_signal * t
+        assert analyzer.analyze_mode_spectrum(odd)["dominant_mode"] == 1
+        assert analyzer.detect_shadow_signal(odd) == (False, 0.0, 0.0)
     
     def test_orthonormality_verification(self):
         """Test that mode orthonormality is verifiable."""
@@ -179,9 +178,7 @@ class TestSPADEIntegration:
         analyzer = SPADEAnalyzer(max_modes=4)
         result = analyzer.verify_orthonormality(n_samples=2000)
         
-        # Low modes should be reasonably orthonormal
-        assert result["max_off_diagonal"] < 0.15
-        assert "orthonormal" in result
+        assert result["orthonormal"]
 
 
 class TestCrossModuleIntegration:
