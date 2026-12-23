@@ -1,6 +1,6 @@
 # Worked examples
 
-These examples use [Shunollo 0.4.0](RELEASE_0.4.0.md).
+These examples use [Shunollo 0.4.1](../RELEASE_NOTES.md).
 
 ## Small count images
 

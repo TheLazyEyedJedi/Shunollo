@@ -40,7 +40,7 @@ as an explicit entry. Inspect changes to that list before approving them.
 ```bash
 python -I -m twine check --strict dist/*
 check-wheel-contents --toplevel shunollo_core,shunollo_runtime dist/*.whl
-python -I scripts/check_distribution.py dist --tag v0.4.0
+python -I scripts/check_distribution.py dist --tag v0.4.1
 ```
 
 In the first two commands the shell expands the file patterns.

@@ -15,14 +15,17 @@ peaks can sound identical after rounding even when their counts differ.
 Shunollo gives you ways to keep the measurements and check what survives
 a change of representation.
 
-## Install Shunollo 0.4.0
+## Install Shunollo 0.4.1
 
 Use Python 3.10 or later. The distribution is `shunollo`. Import its
 library through `shunollo_core`.
 
 ```bash
-python -m pip install "shunollo==0.4.0"
+python -m pip install "shunollo==0.4.1"
 ```
+
+If you use SPADE, review the [0.4.1 scale correction](https://github.com/TheLazyEyedJedi/Shunollo/blob/main/RELEASE_NOTES.md)
+before reusing coefficients or thresholds.
 
 Upgrading from 0.3.x? Review [the migration guide](https://github.com/TheLazyEyedJedi/Shunollo/blob/main/docs/RELEASE_0.4.0.md)
 before reusing stored traits or feedback paths. You can confirm the installed
